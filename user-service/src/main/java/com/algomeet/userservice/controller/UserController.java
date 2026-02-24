@@ -332,11 +332,7 @@ public class UserController {
     		user.setDeviceType(null);
     	}
     	
-    	if (deviceTokenOpt.isPresent()) {
-    		user.setDeviceToken(deviceTokenOpt.get()); 
-    	} else {
-    		user.setDeviceToken(null);
-    	}
+
     	   	
         userRepository.save(user);
         return ResponseEntity.ok().build();

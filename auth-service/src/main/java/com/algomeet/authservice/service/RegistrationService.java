@@ -155,8 +155,6 @@ public class RegistrationService {
             .country(doc.getCountry())
             .region(doc.getRegion())
             .city(doc.getCity())
-            .latitude(doc.getLatitude())
-            .longitude(doc.getLongitude())
             .isEmailVerified(StringUtils.hasText(doc.getEmail()))
             .isPhoneVerified(StringUtils.hasText(doc.getPhone()))
             .loginTypePolicy(props.getAuth().getLoginTypePolicyDefault())

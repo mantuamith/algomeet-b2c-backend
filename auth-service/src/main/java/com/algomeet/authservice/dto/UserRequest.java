@@ -17,22 +17,18 @@ import lombok.NoArgsConstructor;
 public class UserRequest implements SecuredDto{
     private String email;
     private String phone;
+    private String firstName;
+    private String lastName;
     private String username;
     private String password;          // already BCrypt
 
     private String country;
     private String region;
     private String city;
-    private Double latitude;
-    private Double longitude;
+
 
     private Boolean isEmailVerified;
     private Boolean isPhoneVerified;
-
-//    private String registrationIp;
-//    private String registrationDeviceId;
-//    private String registrationDeviceType;
-
     private Integer loginTypePolicy;  // from config if you enforce one
     
     private String role;

@@ -24,6 +24,10 @@ public class User {
     @Column(name = "user_key", nullable = false, columnDefinition = "uuid")
     private UUID userKey;
 
+    private String firstName;
+    private String lastName;
+    private String departmentName;
+
     @Column(unique = true, nullable = false)
     private String username;
 
@@ -58,11 +62,7 @@ public class User {
     private String region;
     private String city;
 
-    @Column(precision = 9, scale = 6)       // numeric(9,6)
-    private BigDecimal latitude;
 
-    @Column(precision = 9, scale = 6)
-    private BigDecimal longitude;
 
     @Column(name = "is_email_verified", nullable = false)
     private boolean isEmailVerified = false;
@@ -70,24 +70,13 @@ public class User {
     @Column(name = "is_phone_verified", nullable = false)
     private boolean isPhoneVerified = false;
 
-//    @Column(name = "registration_ip")       // inet
-//    private String registrationIp;
-//
-//    @Column(name = "registration_device_id", length = 128)
-//    private String registrationDeviceId;
-//    @Column(name = "registration_device_type", length = 32)
-//    private String registrationDeviceType;
 
     /**
      * Value can be (ANDROID, IOS, WEB. HARMONYOS)
      */
     private String deviceType;
     
-    /**
-     * Coming from Apple APN, or Google Firebase
-     */
-    private String deviceToken;
-    
+
     @Column(name = "role", length = 50)
     private String role;
     
