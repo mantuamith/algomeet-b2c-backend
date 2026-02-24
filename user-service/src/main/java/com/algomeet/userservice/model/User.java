@@ -70,13 +70,13 @@ public class User {
     @Column(name = "is_phone_verified", nullable = false)
     private boolean isPhoneVerified = false;
 
-    @Column(name = "registration_ip")       // inet
-    private String registrationIp;
-
-    @Column(name = "registration_device_id", length = 128)
-    private String registrationDeviceId;
-    @Column(name = "registration_device_type", length = 32)
-    private String registrationDeviceType;
+//    @Column(name = "registration_ip")       // inet
+//    private String registrationIp;
+//
+//    @Column(name = "registration_device_id", length = 128)
+//    private String registrationDeviceId;
+//    @Column(name = "registration_device_type", length = 32)
+//    private String registrationDeviceType;
 
     /**
      * Value can be (ANDROID, IOS, WEB. HARMONYOS)

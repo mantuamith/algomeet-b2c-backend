@@ -71,7 +71,7 @@ public class UserController {
 
         user.setEmailVerified(Boolean.TRUE.equals(request.getIsEmailVerified()));
         user.setPhoneVerified(Boolean.TRUE.equals(request.getIsPhoneVerified()));
-        user.setRegistrationIp(request.getRegistrationIp());
+
         
         user.setTenantId(request.getTenantId());
         user.setRole(request.getRole());

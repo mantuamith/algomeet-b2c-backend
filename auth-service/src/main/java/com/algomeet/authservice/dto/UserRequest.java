@@ -29,9 +29,9 @@ public class UserRequest implements SecuredDto{
     private Boolean isEmailVerified;
     private Boolean isPhoneVerified;
 
-    private String registrationIp;
-    private String registrationDeviceId;
-    private String registrationDeviceType;
+//    private String registrationIp;
+//    private String registrationDeviceId;
+//    private String registrationDeviceType;
 
     private Integer loginTypePolicy;  // from config if you enforce one
     
