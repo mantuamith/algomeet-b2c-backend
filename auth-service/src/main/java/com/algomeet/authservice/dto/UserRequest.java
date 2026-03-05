@@ -23,8 +23,9 @@ public class UserRequest implements SecuredDto{
     private String password;          // already BCrypt
 
     private String country;
-    private String region;
+    private String state;
     private String city;
+    private String pinCode;
 
 
     private Boolean isEmailVerified;

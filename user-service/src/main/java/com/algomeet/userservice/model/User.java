@@ -75,11 +75,21 @@ public class User {
      * Value can be (ANDROID, IOS, WEB. HARMONYOS)
      */
     private String deviceType;
-    
 
-    @Column(name = "role", length = 50)
-    private String role;
-    
+    @Column(name = "password_reset_required")
+    private Boolean passwordResetRequired = true;
+
+    @Column(name = "account_status", length = 20)
+    private String accountStatus = "PROVISIONED";
+
+    @Column(name = "role_id", nullable = false)
+    private Long roleId;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "role_id", insertable = false, updatable = false)
+    private Role role;
+
+
     @Column(name = "tenant_id", nullable = false, columnDefinition = "int default 0")
     private Integer tenantId = 0;
     

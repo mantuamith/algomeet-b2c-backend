@@ -30,20 +30,6 @@ spring:
   jackson:
     serialization:
       INDENT_OUTPUT: true
-  mail:
-    host: ${SPRING_SMTP_HOST}
-    port: ${SPRING_SMTP_PORT}
-    username: ${SPRING_SMTP_USERNAME}
-    password: ${SPRING_SMTP_PASSWORD}   # Use a Gmail App Password; do NOT commit this
-    properties:
-      mail:
-        smtp:
-          auth: true
-          starttls:
-            enable: true
-          connectiontimeout: 5000
-          timeout: 5000
-          writetimeout: 5000
 
 server:
   port: 8081  # Use 8081 if chat-service is on 8080

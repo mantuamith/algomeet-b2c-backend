@@ -3,11 +3,12 @@ package com.algomeet.authservice.service;
 import com.algomeet.authservice.client.SubscriptionClient;
 import com.algomeet.authservice.client.UserClient;
 import com.algomeet.authservice.dto.AuthResponse;
+import com.algomeet.authservice.dto.FirstPasswordResetRequest;
+import com.algomeet.authservice.dto.LicenseValidationResponse;
 import com.algomeet.authservice.dto.UserResponse;
 import com.algomeet.authservice.session.SidCache;
 import com.algomeet.authservice.token.RefreshTokenStore;
 import com.algomeet.authservice.util.JwtUtil;
-import com.algomeet.notificationservice.service.NotificationService;
 import com.algomeet.authservice.enums.ResponseCode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.AllArgsConstructor;
@@ -30,10 +31,32 @@ public class AuthService {
     private final RefreshTokenStore refreshTokenStore;
     private final ObjectMapper objectMapper; // for mapping user object
     private final SidCache sidCache;
-    private final NotificationService notificationService;
+    //private final NotificationService notificationService;
     private final SubscriptionClient subscriptionClient;
 
+
     public AuthResponse issueTokensFor(UserResponse user, String deviceId, boolean overrideExisting) {
+
+        LicenseValidationResponse validation = userClient.validateLogin(user.getId());
+
+        if (!validation.isAllowed()) {
+            ResponseCode code = switch (validation.getCode()) {
+
+                case "LICENSE_EXPIRED" ->
+                        ResponseCode.AUTH_LICENSE_EXPIRED;
+
+                case "SEAT_LIMIT_EXCEEDED" ->
+                        ResponseCode.AUTH_LICENSE_SEAT_LIMIT_EXCEEDED;
+
+                case "LICENSE_NOT_LOADED" ->
+                        ResponseCode.AUTH_LICENSE_NOT_LOADED;
+
+                default ->
+                        ResponseCode.AUTH_LICENSE_VALIDATION_FAILED;
+            };
+
+            return AuthResponse.from(code, user, null, null);
+        }
         // 1) Start/rotate server-side session to get sid
         //    (POST /internal/users/{id}/session?deviceId=...)
         Map<String, String> session = userClient.startSession(user.getId(), deviceId, null);
@@ -92,6 +115,17 @@ public class AuthService {
                 return AuthResponse.from(ResponseCode.AUTH_INVALID_CREDENTIALS, null, null, null);
             }
 
+            if (Boolean.TRUE.equals(user.getPasswordResetRequired())) {
+
+                return AuthResponse.from(
+                        ResponseCode.AUTH_PASSWORD_RESET_REQUIRED,
+                        user,
+                        null,
+                        null
+                );
+            }
+
+
             return AuthResponse.from(ResponseCode.AUTH_LOGIN_SUCCESS, user, null, null);
 
 
@@ -107,6 +141,23 @@ public class AuthService {
 
         }
     }
+
+    public void completeFirstLoginReset(FirstPasswordResetRequest req) {
+
+        UserResponse user = userClient.getUserByLogin(req.getLogin());
+
+        if (!Boolean.TRUE.equals(user.getPasswordResetRequired())) {
+            throw new RuntimeException("Password reset not required");
+        }
+
+        String hash = passwordEncoder.encode(req.getNewPassword());
+
+        userClient.updatePassword(user.getId(), hash);
+
+        userClient.activateAfterReset(user.getId());
+    }
+
+
     public void deleteUser(String token) {
         String email = jwtUtil.extractEmail(token);
         refreshTokenStore.clearAllForEmail(email);//Clear all refresh Tokens
@@ -119,6 +170,7 @@ public class AuthService {
     //TODO: automatically log out from all devices by clearing their refresh tokens
 
     public AuthResponse refreshAccessToken(String refreshToken) {
+
         // 1) structural checks
         if (!jwtUtil.isTokenValid(refreshToken) || !jwtUtil.isRefreshToken(refreshToken)) {
             return AuthResponse.from(ResponseCode.AUTH_INVALID_REFRESH_TOKEN, null);
@@ -135,6 +187,11 @@ public class AuthService {
         UserResponse user = userClient.getUserByEmail(email);
         if (user == null) {
             return AuthResponse.from(ResponseCode.AUTH_LOGIN_FAILED, null);
+        }
+        var validation = userClient.validateLogin(user.getId());
+
+        if (!validation.isAllowed()) {
+            return AuthResponse.from(ResponseCode.AUTH_LOGIN_BLOCKED, user);
         }
 
         // 4) compare with server-authoritative SID

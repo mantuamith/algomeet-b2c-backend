@@ -3,6 +3,8 @@ package com.algomeet.userservice.controller;
 import java.util.Optional;
 import java.util.UUID;
 
+import com.algomeet.userservice.model.Role;
+import com.algomeet.userservice.repository.RoleRepository;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -22,6 +24,7 @@ public class UserProfileController {
 
     private final UserProfileRepository repository;
     private final UserRepository userRepository;
+    private RoleRepository roleRepository;
 
     // GET user profile
     @GetMapping("/{id}")
@@ -54,7 +57,9 @@ public class UserProfileController {
     		}
     		
     		if (request.getRole() != null) {
-    			user.setRole(request.getRole());
+                Role role = roleRepository.findByName(request.getRole())
+                        .orElseThrow(() -> new RuntimeException("Role not found"));
+    			user.setRole(role);
     		}
     		
     		if (request.getLang() != null) {
@@ -102,11 +107,10 @@ public class UserProfileController {
                 .registrationDate(entity.getRegistrationDate())
                 .passcode(entity.getPasscode())
                 .securityQuestionsEnabled(entity.getSecurityQuestionsEnabled())     
-                
                 .username(user.getUsername())
                 .email(user.getEmail())
                 .phone(user.getPhone())
-                .role(user.getRole())
+                .role(user.getRole().getName())
                 .tenantId(user.getTenantId())
                 .lang(user.getLang())
                 .build();

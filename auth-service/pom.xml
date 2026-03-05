@@ -28,10 +28,6 @@
             <id>github-mtc</id>
             <url>https://maven.pkg.github.com/Algoframe-Private-Limited/multi-tenancy-core</url>
         </repository>
-        <repository>
-            <id>github-notify</id>
-            <url>https://maven.pkg.github.com/Algoframe-Private-Limited/notification-service-publish-starter</url>
-        </repository>
     </repositories>
     <dependencyManagement>
         <dependencies>
@@ -149,10 +145,7 @@
             <artifactId>mockito-junit-jupiter</artifactId>
             <scope>test</scope>
         </dependency>
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-data-mongodb</artifactId>
-        </dependency>
+
         <dependency>
             <groupId>org.springframework</groupId>
             <artifactId>spring-context-support</artifactId>
@@ -178,21 +171,16 @@
 			<artifactId>apm-toolkit-logback-1.x</artifactId>
 			<version>${skywalking.version}</version>
 		</dependency>
-
-        <!-- Add notification service library -->
-        <dependency>
-            <groupId>com.algomeet</groupId>
-            <artifactId>notification-service-publish-starter</artifactId>
-            <version>0.1.8</version>
-        </dependency>
-        
         <!-- Add Multi-tenancy library -->
 	    <dependency>
 	       <groupId>com.algomeet</groupId>
 	       <artifactId>multi-tenancy-core</artifactId>
 	       <version>0.1.4</version>
         </dependency>
-
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-redis</artifactId>
+        </dependency>
     </dependencies>
 
     <build>

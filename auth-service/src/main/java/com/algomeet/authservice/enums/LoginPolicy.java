@@ -5,10 +5,8 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.http.HttpStatus;
 
 public enum LoginPolicy {
-    DIRECT(0),      // no OTP, proceed directly
-    EMAIL(1),       // email OTP
-    PHONE(2),       // SMS/phone OTP
-    TOTP(3);        // authenticator app
+    DIRECT(0);   // no OTP, proceed directly
+          // authenticator app
 
     private final int code;
 

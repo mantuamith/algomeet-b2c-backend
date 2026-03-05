@@ -12,6 +12,18 @@ public enum ResponseCode {
     AUTH_DUPLICATE_BOTH("AUTH_DUPLICATE_BOTH", "auth.duplicate-both"),
     AUTH_DUPLICATE_EMAIL("AUTH_DUPLICATE_EMAIL","auth.duplicate-email"),
     AUTH_DUPLICATE_USERNAME("AUTH_DUPLICATE_USERNAME","auth.duplicate-username"),
+    AUTH_LOGIN_BLOCKED("AUTH_LOGIN_BLOCKED", "auth.login.blocked"),
+
+    // ---------------- License Enforcement ----------------
+
+    AUTH_LICENSE_EXPIRED("AUTH_LICENSE_EXPIRED", "auth.license.expired"),
+
+    AUTH_LICENSE_NOT_LOADED("AUTH_LICENSE_NOT_LOADED", "auth.license.not-loaded"),
+
+    AUTH_LICENSE_SEAT_LIMIT_EXCEEDED("AUTH_LICENSE_SEAT_LIMIT_EXCEEDED", "auth.license.seat-limit-exceeded"),
+
+    AUTH_LICENSE_VALIDATION_FAILED("AUTH_LICENSE_VALIDATION_FAILED", "auth.license.validation-failed"),
+
 
     // Login / Refresh / Logout / Delete
     AUTH_LOGIN_SUCCESS("AUTH_LOGIN_SUCCESS", "auth.login.success"),
@@ -34,6 +46,7 @@ public enum ResponseCode {
     AUTH_SESSION_REVOKED("AUTH_SESSION_REVOKED", "auth.session.revoked"),
     AUTH_DEVICE_LOCKED("AUTH_DEVICE_LOCKED", "auth.device.locked"),
     AUTH_DUPLICATE_PHONE("AUTH_DUPLICATE_PHONE", "auth.duplicate-phone"),
+    AUTH_PASSWORD_RESET_REQUIRED("AUTH_PASSWORD_RESET_REQUIRED", "auth.password-reset-required"),
     
     // Profile / security questions / user security questions
     SUCCESS("SUCCESS", "success"),

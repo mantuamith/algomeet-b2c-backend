@@ -19,16 +19,6 @@ public final class LoginPolicyEnforcer {
         }
         switch (policy) {
             case DIRECT -> { /* no restriction */ }
-            case EMAIL, PHONE -> { /* no restriction (otp goes via channel) */ }
-            case TOTP -> {
-                // Example rule: TOTP allowed only on mobile apps; block browsers/desktop
-                if (deviceType == DeviceType.WEB || deviceType.name().equals("DESKTOP")) {
-                    throw new ResponseStatusException(
-                            HttpStatus.BAD_REQUEST,
-                            "TOTP not allowed on " + deviceType
-                    );
-                }
-            }
             default -> throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST, "Unsupported login policy: " + policy
             );

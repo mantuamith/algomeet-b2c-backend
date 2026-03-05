@@ -8,40 +8,26 @@ import com.algomeet.authservice.dto.*;
 import com.algomeet.authservice.enums.LoginPolicy;
 import com.algomeet.authservice.enums.LoginResponseType;
 import com.algomeet.authservice.dto.AuthResponse;
-import com.algomeet.authservice.dto.LoginRequest;
 import com.algomeet.authservice.dto.RefreshTokenRequest;
 import com.algomeet.authservice.dto.UserResponse;
 
-import com.algomeet.authservice.enums.OtpChannel;
 import com.algomeet.authservice.enums.ResponseCode;
 import com.algomeet.authservice.service.*;
 import com.algomeet.authservice.policy.LoginPolicyEnforcer;
 import com.algomeet.authservice.policy.LoginPolicyResolver;
-import com.algomeet.authservice.policy.SingleDeviceEnforcer;
 import com.algomeet.authservice.token.RefreshTokenStore;
 import com.algomeet.authservice.util.JwtUtil;
-import com.algomeet.authservice.util.MessageUtil;
-import static com.algomeet.authservice.util.MessageUtil.wrapWithBraces;
-import com.algomeet.multitenancy.context.TenantContext;
-import com.algomeet.notificationservice.dto.Notification;
-import com.algomeet.notificationservice.enums.NotificationType;
-import com.algomeet.notificationservice.enums.ReceiverGroup;
-import com.algomeet.notificationservice.service.NotificationService;
 
-import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Map;
-import java.util.Set;
 
 @Slf4j
 @RestController
@@ -54,11 +40,11 @@ public class AuthController implements AuthControllerDoc{
     private final JwtUtil jwtUtil;
     private final AuthProperties props;
     private final UserLookupService userLookupService;
-    private final OtpService otpService;
+    //private final OtpService otpService;
     private final LoginPolicyResolver loginPolicyResolver;
-    private final RegistrationService registration;
-    private final PasswordResetService passwordResetService;
-    private final NotificationService notificationService;
+
+    //private final PasswordResetService passwordResetService;
+    //private final NotificationService notificationService;
 
     private final UserClient userClient;
     private final UserProfileService userProfileService;    
@@ -94,6 +80,18 @@ public class AuthController implements AuthControllerDoc{
             ));
         }
     }
+
+    @PostMapping("/password/first-reset")
+    public ResponseEntity<?> firstPasswordReset(
+            @RequestBody FirstPasswordResetRequest request) {
+
+        authService.completeFirstLoginReset(request);
+
+        return ResponseEntity.ok(Map.of(
+                "message", "Password changed successfully. Please login again."
+        ));
+    }
+
 
     // ----------------- Delete Account -----------------
     @DeleteMapping("/delete")
@@ -185,18 +183,6 @@ public class AuthController implements AuthControllerDoc{
                 }
             }
 
-            
-            // Add push notification
-            Notification notif = Notification.builder()
-            		.type(NotificationType.USER_OFFLINE)
-            		.receiverGroup(ReceiverGroup.USER_FRIENDS)
-            		.receiverGroupRefId(user.getUserKey().toString())
-            		.title(wrapWithBraces(user.getUsername()) + " is offline")
-            		.body(wrapWithBraces(user.getUsername()) + " is offline")
-            		.tenantId(TenantContext.getCurrentTenant())
-            		.build();
-            notificationService.sendPush(notif);
-            
             log.info("LOGOUT: success email={}", mLogin(email));
             return ResponseEntity.ok(Map.of(
                     "code", ResponseCode.AUTH_LOGOUT_SUCCESS.getCode(),
@@ -215,8 +201,8 @@ public class AuthController implements AuthControllerDoc{
 
 
     // ----------------- New Flow: INIT -----------------
-    @PostMapping("/login/init")
-    public ResponseEntity<?> initLogin(@Valid @RequestBody LoginInitRequest request) {
+    @PostMapping("/login")
+    public ResponseEntity<?> login(@Valid @RequestBody LoginRequest request) {
         log.info("LOGIN:init attempt login={} deviceId={} deviceType={}",
                 mLogin(request.getLogin()), mDev(request.getDeviceId()), request.getDeviceType());
 
@@ -250,15 +236,7 @@ public class AuthController implements AuthControllerDoc{
                     && !override) {
             	
             	// Send push notification
-                Notification notif = Notification.builder()
-                		.type(NotificationType.LOCKED_SINGLE_DEVICE)
-                		.receiverIds(Set.of(user.getUserKey() != null ? user.getUserKey().toString() : user.getUsername()))
-                        .title("Account locked " + wrapWithBraces(user.getActiveDeviceId()) + " device")
-                		.body("Account locked " + wrapWithBraces(user.getActiveDeviceId()) + " device")
-                		.tenantId(TenantContext.getCurrentTenant())
-                		.build();
-                notificationService.sendPush(notif);
-                
+
                 return ResponseEntity.status(423).body(Map.of(
                         "code", "AUTH_DEVICE_LOCKED",
                         "message", "This account is active on another device.",
@@ -290,33 +268,8 @@ public class AuthController implements AuthControllerDoc{
                 String refId = (user.getUserKey() != null)
                         ? user.getUserKey().toString()
                         : String.valueOf(user.getUsername());
-                // Add push notification
-                Notification notif = Notification.builder()
-                		.type(NotificationType.USER_ONLINE)
-                		.receiverGroup(ReceiverGroup.USER_FRIENDS)
-                		.receiverGroupRefId(refId)
-                		.title(wrapWithBraces(user.getUsername()) + " is online")
-                		.body(wrapWithBraces(user.getUsername()) + " is online")
-                		.tenantId(TenantContext.getCurrentTenant())
-                		.build();
-                notificationService.sendPush(notif);
-                
+
                 return ResponseEntity.ok(finalTokens);
-            }
-            case EMAIL: {
-                String msg = otpService.initEmailLoginOtp(user.getEmail());
-                log.info("LOGIN:init OTP dispatched login={} type=email", mLogin(user.getEmail()));
-                return ResponseEntity.ok(LoginResponse.emailOtp(msg));
-            }
-            case PHONE: {
-                String msg = otpService.initSmsLoginOtp(request.getLogin());
-                log.info("LOGIN:init OTP dispatched login={} type=phone", mLogin(request.getLogin()));
-                return ResponseEntity.ok(LoginResponse.phoneOtp(msg));
-            }
-            case TOTP: {
-                // No dispatch; client should prompt for app code
-                log.info("LOGIN:init requires TOTP login={}", mLogin(request.getLogin()));
-                return ResponseEntity.ok(LoginResponse.totp("Enter your authenticator code"));
             }
             default:
                 // Defensive — should never hit because enforce() rejects unknowns.
@@ -341,12 +294,7 @@ public class AuthController implements AuthControllerDoc{
         LoginPolicyEnforcer.enforce(policy, request.getDeviceType());
 
         // 5) Type match
-        LoginResponseType expectedType = switch (policy) {
-            case DIRECT -> LoginResponseType.DIRECT;
-            case EMAIL  -> LoginResponseType.EMAIL;
-            case PHONE  -> LoginResponseType.PHONE;
-            case TOTP   -> LoginResponseType.TOTP;
-        };
+        LoginResponseType expectedType = LoginResponseType.DIRECT;
         LoginResponseType providedType = (request.getType().toResponseType());
         if (providedType != expectedType) {
             throw new ResponseStatusException(
@@ -354,34 +302,7 @@ public class AuthController implements AuthControllerDoc{
         }
 
         // 6) Verify by policy and mint tokens
-        AuthResponse result = null;
-        switch (policy) {
-            case EMAIL -> {
-                if (request.getCode() == null || request.getCode().isBlank()) {
-                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "OTP is required for EMAIL verification");
-                }
-                boolean ok = otpService.verifyEmailLoginOtp(user.getEmail(), request.getCode());
-                if (!ok) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid or expired OTP");
-                result = authService.issueTokensFor(user, request.getDeviceId(), false);
-            }
-            case PHONE -> {
-                if (request.getCode() == null || request.getCode().isBlank()) {
-                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "OTP is required for PHONE verification");
-                }
-                boolean ok = otpService.verifySmsLoginOtp(user.getEmail() /* or user.getPhone() */, request.getCode());
-                if (!ok) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid or expired OTP");
-                result = authService.issueTokensFor(user, request.getDeviceId(), false);
-            }
-            case TOTP -> {
-                if (request.getCode() == null || request.getCode().isBlank()) {
-                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "TOTP is required");
-                }
-                // TODO: totpService.verify(user, request.getCode());
-                result = authService.issueTokensFor(user, request.getDeviceId(), false);
-            }
-            default -> throw new IllegalArgumentException("Unsupported login policy: " + policy);
-        }
-
+        AuthResponse result = authService.issueTokensFor(user, request.getDeviceId(), false);
         // Update user used to login device token
         userClient.updateDeviceTypeAndToken(user.getId(), request.getDeviceType().name(), request.getDeviceToken());
         
@@ -391,118 +312,88 @@ public class AuthController implements AuthControllerDoc{
        		userProfileUpdateRequest.setLang(request.getLang());
        		userProfileService.updateProfile(user.getUserKey(), userProfileUpdateRequest);
        	}
-
-        // Add push notification
-        Notification notif = Notification.builder()
-        		.type(NotificationType.USER_ONLINE)
-        		.receiverGroup(ReceiverGroup.USER_FRIENDS)
-        		.receiverGroupRefId(user.getUserKey().toString())
-        		.title(wrapWithBraces(user.getUsername()) + " is online")
-        		.body(wrapWithBraces(user.getUsername()) + " is online")
-        		.tenantId(TenantContext.getCurrentTenant())
-        		.build();
-        notificationService.sendPush(notif);    
-        
         return ResponseEntity.ok(result);
     }
+//    @PostMapping("/password/forgot/init")
+//    public ResponseEntity<Map<String,Object>> forgotPasswordInit(
+//            @Valid @RequestBody ForgotPasswordInitRequest request) {
+//
+//        // Resolve user (email/username/phone)
+//        UserResponse user = userLookupService.findByLoginOr404(request.getLogin());
+//
+//        // Decide channel: if user has email -> email OTP; else phone -> SMS OTP
+//        String msg;
+//        String type;
+//        if (user.getEmail() != null && !user.getEmail().isBlank()) {
+//            msg = otpService.initEmailResetOtp(user.getEmail());
+//            type = String.valueOf(OtpChannel.valueOf("EMAIL"));
+//        } else if (user.getPhone() != null && !user.getPhone().isBlank()) {
+//            msg = otpService.initSmsResetOtp(user.getPhone());
+//            type = String.valueOf(OtpChannel.valueOf("PHONE"));
+//        } else {
+//            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No reachable channel on account");
+//        }
+//        log.info("FORGOT:init login={} channel={}", mLogin(request.getLogin()), type);
+//        return ResponseEntity.ok(Map.of(
+//                "type", type,
+//                "message", msg
+//        ));
+//    }
 
-    @PostMapping("/register/init")
-    public RegisterInitResponse init(@Valid @RequestBody RegisterInitRequest req,
-                                     HttpServletRequest http) {
-        String ip = http.getRemoteAddr();
-        log.info("REGISTER:init username={} email={} phone={} deviceId={}",
-                mask(req.getUsername()), maskEmail(req.getEmail()), maskPhone(req.getPhone()), req.getDeviceId());
-        return registration.init(req, ip);
-    }
+//    @PostMapping("/password/forgot/verify")
+//    public ResponseEntity<Map<String,Object>> forgotPasswordVerify(
+//            @Valid @RequestBody ForgotPasswordVerifyRequest request) {
+//
+//        // Resolve user
+//        UserResponse user = userLookupService.findByLoginOr404(request.getLogin());
+//
+//        // Verify OTP
+//        String channel;
+//        boolean ok;
+//        if (user.getEmail() != null && !user.getEmail().isBlank()) {
+//            ok = otpService.verifyEmailResetOtp(user.getEmail(), request.getCode());
+//            channel = String.valueOf(OtpChannel.valueOf("EMAIL"));
+//        } else if (user.getPhone() != null && !user.getPhone().isBlank()) {
+//            ok = otpService.verifySmsResetOtp(user.getPhone(), request.getCode());
+//            channel = String.valueOf(OtpChannel.valueOf("PHONE"));
+//        } else {
+//            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No reachable channel on account");
+//        }
+//        if (!ok)
+//            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid or expired OTP");
+//
+//        // Create short-lived reset ticket
+//        String ticketId = passwordResetService.issueResetTicket(user.getEmail() != null ? user.getEmail()
+//                        : user.getPhone(),
+//                channel);
+//
+//        log.info("FORGOT:verify OK login={} channel={} ticket={}",
+//                mLogin(request.getLogin()), channel, ticketId.substring(0,8)+"...");
+//
+//        return ResponseEntity.ok(Map.of(
+//                "type", channel,
+//                "message", "OTP verified. You may now reset your password.",
+//                "ticketId", ticketId
+//        ));
+//    }
 
-    @PostMapping("/register/verify")
-    public RegisterVerifyResponse verify(@Valid @RequestBody RegisterVerifyRequest req,
-                                         HttpServletRequest http) {
-        String ip = http.getRemoteAddr();
-        log.info("REGISTER:verify txn={} deviceId={}", req.getTransactionId(), req.getDeviceId());
-        return registration.verify(req, ip);
-    }
-
-    @PostMapping("/password/forgot/init")
-    public ResponseEntity<Map<String,Object>> forgotPasswordInit(
-            @Valid @RequestBody ForgotPasswordInitRequest request) {
-
-        // Resolve user (email/username/phone)
-        UserResponse user = userLookupService.findByLoginOr404(request.getLogin());
-
-        // Decide channel: if user has email -> email OTP; else phone -> SMS OTP
-        String msg;
-        String type;
-        if (user.getEmail() != null && !user.getEmail().isBlank()) {
-            msg = otpService.initEmailResetOtp(user.getEmail());
-            type = String.valueOf(OtpChannel.valueOf("EMAIL"));
-        } else if (user.getPhone() != null && !user.getPhone().isBlank()) {
-            msg = otpService.initSmsResetOtp(user.getPhone());
-            type = String.valueOf(OtpChannel.valueOf("PHONE"));
-        } else {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No reachable channel on account");
-        }
-        log.info("FORGOT:init login={} channel={}", mLogin(request.getLogin()), type);
-        return ResponseEntity.ok(Map.of(
-                "type", type,
-                "message", msg
-        ));
-    }
-
-    @PostMapping("/password/forgot/verify")
-    public ResponseEntity<Map<String,Object>> forgotPasswordVerify(
-            @Valid @RequestBody ForgotPasswordVerifyRequest request) {
-
-        // Resolve user
-        UserResponse user = userLookupService.findByLoginOr404(request.getLogin());
-
-        // Verify OTP
-        String channel;
-        boolean ok;
-        if (user.getEmail() != null && !user.getEmail().isBlank()) {
-            ok = otpService.verifyEmailResetOtp(user.getEmail(), request.getCode());
-            channel = String.valueOf(OtpChannel.valueOf("EMAIL"));
-        } else if (user.getPhone() != null && !user.getPhone().isBlank()) {
-            ok = otpService.verifySmsResetOtp(user.getPhone(), request.getCode());
-            channel = String.valueOf(OtpChannel.valueOf("PHONE"));
-        } else {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No reachable channel on account");
-        }
-        if (!ok)
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid or expired OTP");
-
-        // Create short-lived reset ticket
-        String ticketId = passwordResetService.issueResetTicket(user.getEmail() != null ? user.getEmail()
-                        : user.getPhone(),
-                channel);
-
-        log.info("FORGOT:verify OK login={} channel={} ticket={}",
-                mLogin(request.getLogin()), channel, ticketId.substring(0,8)+"...");
-
-        return ResponseEntity.ok(Map.of(
-                "type", channel,
-                "message", "OTP verified. You may now reset your password.",
-                "ticketId", ticketId
-        ));
-    }
-
-    @PostMapping("/password/reset")
-    public ResponseEntity<Map<String,Object>> forgotPasswordReset(
-            @Valid @RequestBody ForgotPasswordResetRequest request) {
-
-        var ticket = passwordResetService.consumeResetTicketOrThrow(request.getTicketId());
-
-        // Resolve user again from ticket.login
-        UserResponse user = userLookupService.findByLoginOr404(ticket.getLogin());
-
-        // Update password
-        authService.updatePassword(user.getId(), request.getNewPassword());
-
-        log.info("FORGOT:reset OK login={}", mLogin(ticket.getLogin()));
-        return ResponseEntity.ok(Map.of(
-                "message", "Password updated successfully."
-        ));
-    }
+//    @PostMapping("/password/reset")
+//    public ResponseEntity<Map<String,Object>> forgotPasswordReset(
+//            @Valid @RequestBody ForgotPasswordResetRequest request) {
+//
+//        var ticket = passwordResetService.consumeResetTicketOrThrow(request.getTicketId());
+//
+//        // Resolve user again from ticket.login
+//        UserResponse user = userLookupService.findByLoginOr404(ticket.getLogin());
+//
+//        // Update password
+//        authService.updatePassword(user.getId(), request.getNewPassword());
+//
+//        log.info("FORGOT:reset OK login={}", mLogin(ticket.getLogin()));
+//        return ResponseEntity.ok(Map.of(
+//                "message", "Password updated successfully."
+//        ));
+//    }
 
     private String mask(String s){ return s==null?"":(s.length()<=2?s:"**"+s.substring(Math.max(0,s.length()-2))); }
     private String maskEmail(String e){ return e==null?"":e.replaceAll("(^.).*(@.*$)","$1***$2"); }

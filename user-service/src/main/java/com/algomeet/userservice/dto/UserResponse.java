@@ -23,6 +23,9 @@ public class UserResponse {
     private String deviceType;
 
     private String userKey;
+    private Boolean passwordResetRequired;
+    private String accountStatus;
+
 
 
     // NEW: expose loginTypePolicy so auth-service can enforce device policy
@@ -38,12 +41,14 @@ public class UserResponse {
         this.email = user.getEmail();
         this.password = user.getPassword();
         this.loginTypePolicy = user.getLoginTypePolicy(); // <-- added
-        this.role = user.getRole();
+        this.role = user.getRole() != null ? user.getRole().getName() : null;
         this.activeDeviceId = user.getActiveDeviceId();
         
         if(user.getUserKey() != null) {
         	this.userKey = user.getUserKey().toString();
         }
+        this.passwordResetRequired = user.getPasswordResetRequired();
+        this.accountStatus = user.getAccountStatus();
         
         this.tenantId = user.getTenantId();
         this.lang = user.getLang();

@@ -1,22 +1,12 @@
 package com.algomeet.authservice.controller.swagger;
 
-import java.util.Map;
-
+import com.algomeet.authservice.dto.LoginRequest;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 
 import com.algomeet.authservice.dto.AuthResponse;
-import com.algomeet.authservice.dto.ForgotPasswordInitRequest;
-import com.algomeet.authservice.dto.ForgotPasswordResetRequest;
-import com.algomeet.authservice.dto.ForgotPasswordVerifyRequest;
-import com.algomeet.authservice.dto.LoginInitRequest;
-import com.algomeet.authservice.dto.LoginVerifyRequest;
 import com.algomeet.authservice.dto.RefreshTokenRequest;
-import com.algomeet.authservice.dto.RegisterInitRequest;
-import com.algomeet.authservice.dto.RegisterInitResponse;
-import com.algomeet.authservice.dto.RegisterVerifyRequest;
-import com.algomeet.authservice.dto.RegisterVerifyResponse;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -24,7 +14,6 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 
 @Tag(name = "Authentication", description = "Endpoints for authentication, registration, and password management")
@@ -73,7 +62,7 @@ public interface AuthControllerDoc {
         @Parameter(description = "Optional device ID") 
         @RequestHeader(value = "X-Device-Id", required = false) String deviceId);
 
-    // ================== LOGIN INIT =====================
+    // ================== LOGIN=====================
     @Operation(
         summary = "Initialize login",
         description = "Starts the login process. Depending on policy, may return tokens directly or require OTP verification.",
@@ -84,70 +73,6 @@ public interface AuthControllerDoc {
             @ApiResponse(responseCode = "423", description = "Device lock active")
         }
     )
-    public ResponseEntity<?> initLogin(@Valid @RequestBody LoginInitRequest request);
+    public ResponseEntity<?> login(@Valid @RequestBody LoginRequest request);
 
-    // ================== LOGIN VERIFY ===================
-    @Operation(
-        summary = "Verify login",
-        description = "Verifies OTP or TOTP (depending on login policy) and issues tokens.",
-        responses = {
-            @ApiResponse(responseCode = "200", description = "Login verified, tokens issued",
-                content = @Content(schema = @Schema(implementation = AuthResponse.class))),
-            @ApiResponse(responseCode = "400", description = "Verification type mismatch"),
-            @ApiResponse(responseCode = "401", description = "Invalid or expired OTP")
-        }
-    )
-    public ResponseEntity<AuthResponse> verifyLogin(@Valid @RequestBody LoginVerifyRequest request);
-
-    // ================== REGISTRATION INIT ==============
-    @Operation(
-        summary = "Initialize registration",
-        description = "Starts the user registration process, dispatching OTP or verification steps.",
-        responses = {
-            @ApiResponse(responseCode = "200", description = "Registration init response",
-                content = @Content(schema = @Schema(implementation = RegisterInitResponse.class)))
-        }
-    )
-    public RegisterInitResponse init(@Valid @RequestBody RegisterInitRequest req, HttpServletRequest http);
-
-    // ================== REGISTRATION VERIFY ============
-    @Operation(
-        summary = "Verify registration",
-        description = "Verifies OTP for registration and finalizes account creation.",
-        responses = {
-            @ApiResponse(responseCode = "200", description = "Registration verified",
-                content = @Content(schema = @Schema(implementation = RegisterVerifyResponse.class)))
-        }
-    )
-    public RegisterVerifyResponse verify(@Valid @RequestBody RegisterVerifyRequest req, HttpServletRequest http);
-
-    // ================== PASSWORD FORGOT INIT ===========
-    @Operation(
-        summary = "Forgot password init",
-        description = "Starts password reset flow by sending OTP to user's email or phone.",
-        responses = {
-            @ApiResponse(responseCode = "200", description = "OTP sent for password reset")
-        }
-    )
-    public ResponseEntity<Map<String,Object>> forgotPasswordInit(@Valid @RequestBody ForgotPasswordInitRequest request);
-
-    // ================== PASSWORD FORGOT VERIFY =========
-    @Operation(
-        summary = "Verify password reset OTP",
-        description = "Verifies OTP sent during password reset and issues a reset ticket.",
-        responses = {
-            @ApiResponse(responseCode = "200", description = "OTP verified, ticket issued")
-        }
-    )
-    public ResponseEntity<Map<String,Object>> forgotPasswordVerify(@Valid @RequestBody ForgotPasswordVerifyRequest request);
-
-    // ================== PASSWORD RESET =================
-    @Operation(
-        summary = "Reset password",
-        description = "Resets the user's password using a valid reset ticket.",
-        responses = {
-            @ApiResponse(responseCode = "200", description = "Password updated successfully")
-        }
-    )
-    public ResponseEntity<Map<String,Object>> forgotPasswordReset(@Valid @RequestBody ForgotPasswordResetRequest request);
 }

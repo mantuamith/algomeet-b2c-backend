@@ -1,16 +1,13 @@
 package com.algomeet.authservice.client;
 
+import com.algomeet.authservice.dto.LicenseValidationResponse;
 import com.algomeet.authservice.dto.PageResponse;
-import com.algomeet.authservice.dto.SearchUsersFilter;
 import com.algomeet.authservice.dto.UserRequest;
 import com.algomeet.authservice.dto.UserResponse;
 import org.springframework.cloud.openfeign.FeignClient;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -18,6 +15,10 @@ import java.util.UUID;
 @FeignClient(name = "user-service", url = "${feign.client.user-service.url}")
 
 public interface UserClient {
+
+    @GetMapping("/internal/license/validate-login")
+    LicenseValidationResponse validateLogin(@RequestParam("userId") Long userId);
+
     @PostMapping("/internal/users")
     Map<String, Object> createUser(@RequestBody UserRequest request);
 
@@ -86,5 +87,9 @@ public interface UserClient {
     
     @GetMapping("/internal/users/by-user-key/{userKey}")
     UserResponse findUserByUserKey(@PathVariable UUID userKey);
+
+    @PutMapping("/internal/users/{id}/activate-after-reset")
+    void activateAfterReset(@PathVariable("id") Long id);
+
 }
 

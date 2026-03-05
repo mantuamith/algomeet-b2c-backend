@@ -41,6 +41,8 @@ public class UserResponse implements SecuredDto{
     private String deviceType;
     private Integer tenantId;
     private String lang;
+    private Boolean passwordResetRequired;
+    private String accountStatus;
 
     @SuppressWarnings("unchecked")
     public UserResponse(Map<String, Object> map) {
@@ -49,9 +51,9 @@ public class UserResponse implements SecuredDto{
         this.id = map.get("id") != null ? ((Number) map.get("id")).longValue() : null;
         this.username = (String) map.get("username");
         this.email = (String) map.get("email");
-        //this.password = (String) map.get("password");
         this.activeDeviceId = (String) map.get("activeDeviceId");
 
+        // loginTypePolicy (can come as Integer / String)
         Object ltp = map.get("loginTypePolicy");
         if (ltp instanceof Number) {
             this.loginTypePolicy = ((Number) ltp).shortValue();
@@ -61,13 +63,33 @@ public class UserResponse implements SecuredDto{
             } catch (NumberFormatException ignored) {}
         }
 
-        // role & enabled are optional in response
+        // ✅ FIXED — safely read Boolean
+        Object prr = map.get("passwordResetRequired");
+        if (prr instanceof Boolean) {
+            this.passwordResetRequired = (Boolean) prr;
+        } else if (prr instanceof String) {
+            this.passwordResetRequired = Boolean.parseBoolean((String) prr);
+        }
+
+        // ✅ FIXED — safely read String
+        Object status = map.get("accountStatus");
+        if (status != null) {
+            this.accountStatus = status.toString();
+        }
+
+        // role & enabled optional
         this.role = (String) map.get("role");
-        this.enabled = map.get("enabled") != null && Boolean.TRUE.equals(map.get("enabled"));
-        this.tenantId = (Integer) map.get("tenantId");
+
+        Object enabledVal = map.get("enabled");
+        this.enabled = enabledVal instanceof Boolean && (Boolean) enabledVal;
+
+        Object tenant = map.get("tenantId");
+        if (tenant instanceof Number) {
+            this.tenantId = ((Number) tenant).intValue();
+        }
     }
 
-	@Override
+    @Override
 	public void secured() {
 		// Check if user has authority, access right or data owner
 		if (!SecurityUtil.isSAUser()) {			
