@@ -46,12 +46,6 @@ feign:
     subscription-service:
       url: http://subscription-service:8096
 
-# === App mail defaults for From header ====
-app:
-  mail:
-    from: ${SPRING_SMTP_FROM_MAIL}
-    fromName: "${SPRING_SMTP_FROM_NAME}"
-
 # === Auth/OTP/2FA/JWT settings ====
 auth:
   requireVerifiedEmail: false
