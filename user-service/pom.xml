@@ -73,7 +73,7 @@
     <dependency>
       <groupId>com.algoframe.licensing</groupId>
       <artifactId>licensing-offline-verifier</artifactId>
-      <version>1.0.3</version>
+      <version>1.0.6</version>
     </dependency>
 
     <dependency>
