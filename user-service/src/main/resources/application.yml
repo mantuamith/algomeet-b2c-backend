@@ -29,7 +29,7 @@ spring:
     oauth2:
       resourceserver:
         jwt:
-          secret-key: ${JWT_SECRET}
+          secret-key: Y0h4TkFxWkd6Um9TTktOVlFobU9naFN3SzY5cWhVY08=
   data:
     redis:
       host: localhost

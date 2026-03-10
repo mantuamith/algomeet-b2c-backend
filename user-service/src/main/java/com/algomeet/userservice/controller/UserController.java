@@ -183,6 +183,7 @@ public class UserController {
         ));
     }
 
+
     @GetMapping("/{userId}/departments")
     public ResponseEntity<List<Department>> getUserDepartments(@PathVariable Long userId) {
 

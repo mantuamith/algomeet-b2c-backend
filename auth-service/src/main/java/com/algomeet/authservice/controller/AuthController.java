@@ -224,13 +224,13 @@ public class AuthController implements AuthControllerDoc{
         }
 
         AuthResponse auth = authService.validatePassword(request.getLogin(), request.getPassword());
-        if (auth != null && ResponseCode.AUTH_PASSWORD_RESET_REQUIRED.getCode().equals(auth.getCode())) {
-            return ResponseEntity.status(200).body(Map.of(
-                    "code", "AUTH_PASSWORD_RESET_REQUIRED",
-                    "message", "Reset your password to continue.",
-                    "activeDeviceId", user.getActiveDeviceId()
-            ));
-        }
+//        if (auth != null && ResponseCode.AUTH_PASSWORD_RESET_REQUIRED.getCode().equals(auth.getCode())) {
+//            return ResponseEntity.status(200).body(Map.of(
+//                    "code", "AUTH_PASSWORD_RESET_REQUIRED",
+//                    "message", "Reset your password to continue.",
+//                    "activeDeviceId", user.getActiveDeviceId()
+//            ));
+//        }
         if (auth == null || !ResponseCode.AUTH_LOGIN_SUCCESS.getCode().equals(auth.getCode())) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid credentials");
         }
@@ -263,18 +263,18 @@ public class AuthController implements AuthControllerDoc{
                 AuthResponse finalTokens = authService.issueTokensFor(user, request.getDeviceId(), override);
                 
                 // Update user used to login device token
-               	userClient.updateDeviceTypeAndToken(user.getId(), request.getDeviceType().name(), request.getDeviceToken());
+               	//userClient.updateDeviceTypeAndToken(user.getId(), request.getDeviceType().name(), request.getDeviceToken());
                	               	
-               	if (StringUtils.hasLength(request.getLang())) {
-               		// Update to user preferred language
-               		UserProfileUpdateRequest userProfileUpdateRequest = new UserProfileUpdateRequest();
-               		userProfileUpdateRequest.setLang(request.getLang());
-               		userProfileService.updateProfile(user.getUserKey(), userProfileUpdateRequest);
-               	}
-               	
-                String refId = (user.getUserKey() != null)
-                        ? user.getUserKey().toString()
-                        : String.valueOf(user.getUsername());
+//               	if (StringUtils.hasLength(request.getLang())) {
+//               		// Update to user preferred language
+//               		UserProfileUpdateRequest userProfileUpdateRequest = new UserProfileUpdateRequest();
+//               		userProfileUpdateRequest.setLang(request.getLang());
+//               		userProfileService.updateProfile(user.getUserKey(), userProfileUpdateRequest);
+//               	}
+//
+//                String refId = (user.getUserKey() != null)
+//                        ? user.getUserKey().toString()
+//                        : String.valueOf(user.getUsername());
 
                 return ResponseEntity.ok(finalTokens);
             }

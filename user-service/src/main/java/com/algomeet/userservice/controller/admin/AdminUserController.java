@@ -29,8 +29,8 @@ public class AdminUserController {
     private final DepartmentRepository departmentRepository;
     private final UserDepartmentRepository userDepartmentRepository;
     private final PasswordEncoder passwordEncoder;
-    private final LicenseGuard licenseGuard;
-    private final LicenseSeatService licenseSeatService;
+    //private final LicenseGuard licenseGuard;
+    //private final LicenseSeatService licenseSeatService;
 
     /**
      * Admin creates user directly (HR onboarding use-case)
@@ -39,9 +39,9 @@ public class AdminUserController {
     @PostMapping
     public ResponseEntity<?> createUser(@RequestBody UserRequest request) {
 
-        licenseGuard.assertLicenseActive();
+        //licenseGuard.assertLicenseActive();
 
-        licenseSeatService.assertSeatAvailable();
+       // licenseSeatService.assertSeatAvailable();
         if (userRepository.existsByEmailIgnoreCase(request.getEmail())) {
             throw new RuntimeException("Email already exists");
         }
@@ -56,6 +56,7 @@ public class AdminUserController {
         user.setPhone(request.getPhone());
         user.setPassword(passwordEncoder.encode(request.getPassword())); // Admin provides raw password
         user.setRole(role);
+        user.setRoleId(role.getId());
         user.setTenantId(request.getTenantId());
         user.setLang(request.getLang());
 

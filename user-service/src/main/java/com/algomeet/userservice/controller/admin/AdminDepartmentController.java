@@ -4,6 +4,7 @@ import com.algomeet.userservice.model.Department;
 import com.algomeet.userservice.repository.DepartmentRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -15,27 +16,35 @@ public class AdminDepartmentController {
 
     private final DepartmentRepository departmentRepository;
 
-    // Create Department
+    // ---------------- CREATE ----------------
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     @PostMapping
     public ResponseEntity<Department> create(@RequestBody Department dept) {
 
-        dept.setId(dept.getId());
+        dept.setId(null);
         dept.setDeleted(false);
         dept.setStatus("ACTIVE");
 
         return ResponseEntity.ok(departmentRepository.save(dept));
     }
 
-    // List Departments
+    // ---------------- LIST ----------------
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN')")
     @GetMapping
     public ResponseEntity<List<Department>> list() {
-        return ResponseEntity.ok(departmentRepository.findByIsDeletedFalse());
+
+        return ResponseEntity.ok(
+                departmentRepository.findByIsDeletedFalse()
+        );
     }
 
-    // Update Department
+    // ---------------- UPDATE ----------------
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     @PutMapping("/{id}")
-    public ResponseEntity<Department> update(@PathVariable Long id,
-                                             @RequestBody Department req) {
+    public ResponseEntity<Department> update(
+            @PathVariable Long id,
+            @RequestBody Department req
+    ) {
 
         Department dept = departmentRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Department not found"));
@@ -46,7 +55,8 @@ public class AdminDepartmentController {
         return ResponseEntity.ok(departmentRepository.save(dept));
     }
 
-    // Soft Delete Department
+    // ---------------- DELETE ----------------
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
 
@@ -57,6 +67,7 @@ public class AdminDepartmentController {
         dept.setStatus("INACTIVE");
 
         departmentRepository.save(dept);
+
         return ResponseEntity.noContent().build();
     }
 }

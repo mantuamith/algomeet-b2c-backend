@@ -30,22 +30,38 @@ public class SystemBootstrap implements CommandLineRunner {
             return;
         }
 
-        if (userRepository.count() > 0) {
-            log.info("Users already exist. Bootstrap skipped.");
-            return;
-        }
-
         log.info("Starting Algomeet bootstrap...");
 
-        Role superAdminRole = roleRepository
-                .findByName("SUPER_ADMIN")
-                .orElseGet(() -> {
-                    Role role = new Role();
-                    role.setName("SUPER_ADMIN");
-                    role.setDescription("System Super Administrator");
-                    role.setSystem(true);
-                    return roleRepository.save(role);
-                });
+        /*
+         * STEP 1
+         * Ensure required roles exist
+         */
+        Role superAdminRole = ensureRole(
+                "SUPER_ADMIN",
+                "System Super Administrator",
+                true
+        );
+
+        ensureRole(
+                "ADMIN",
+                "Organization Administrator",
+                true
+        );
+
+        ensureRole(
+                "USER",
+                "Standard User",
+                true
+        );
+
+        /*
+         * STEP 2
+         * Create SUPER_ADMIN user if none exists
+         */
+        if (userRepository.count() > 0) {
+            log.info("Users already exist. Admin bootstrap skipped.");
+            return;
+        }
 
         BootstrapProperties.Admin adminCfg = bootstrap.getAdmin();
 
@@ -72,5 +88,28 @@ public class SystemBootstrap implements CommandLineRunner {
 
         log.info("✔ SUPER_ADMIN user created successfully");
         log.info("Login email: {}", adminCfg.getEmail());
+    }
+
+    /**
+     * Create role if missing
+     */
+    private Role ensureRole(String name, String description, boolean system) {
+
+        return roleRepository.findByName(name)
+                .orElseGet(() -> {
+
+                    Role role = new Role();
+
+                    role.setName(name);
+                    role.setDescription(description);
+                    role.setSystem(system);
+                    role.setStatus("ACTIVE");
+
+                    Role saved = roleRepository.save(role);
+
+                    log.info("✔ Role created: {}", name);
+
+                    return saved;
+                });
     }
 }

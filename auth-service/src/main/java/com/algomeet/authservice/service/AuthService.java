@@ -37,26 +37,26 @@ public class AuthService {
 
     public AuthResponse issueTokensFor(UserResponse user, String deviceId, boolean overrideExisting) {
 
-        LicenseValidationResponse validation = userClient.validateLogin(user.getId());
-
-        if (!validation.isAllowed()) {
-            ResponseCode code = switch (validation.getCode()) {
-
-                case "LICENSE_EXPIRED" ->
-                        ResponseCode.AUTH_LICENSE_EXPIRED;
-
-                case "SEAT_LIMIT_EXCEEDED" ->
-                        ResponseCode.AUTH_LICENSE_SEAT_LIMIT_EXCEEDED;
-
-                case "LICENSE_NOT_LOADED" ->
-                        ResponseCode.AUTH_LICENSE_NOT_LOADED;
-
-                default ->
-                        ResponseCode.AUTH_LICENSE_VALIDATION_FAILED;
-            };
-
-            return AuthResponse.from(code, user, null, null);
-        }
+//        LicenseValidationResponse validation = userClient.validateLogin(user.getId());
+//
+//        if (!validation.isAllowed()) {
+//            ResponseCode code = switch (validation.getCode()) {
+//
+//                case "LICENSE_EXPIRED" ->
+//                        ResponseCode.AUTH_LICENSE_EXPIRED;
+//
+//                case "SEAT_LIMIT_EXCEEDED" ->
+//                        ResponseCode.AUTH_LICENSE_SEAT_LIMIT_EXCEEDED;
+//
+//                case "LICENSE_NOT_LOADED" ->
+//                        ResponseCode.AUTH_LICENSE_NOT_LOADED;
+//
+//                default ->
+//                        ResponseCode.AUTH_LICENSE_VALIDATION_FAILED;
+//            };
+//
+//            return AuthResponse.from(code, user, null, null);
+//        }
         // 1) Start/rotate server-side session to get sid
         //    (POST /internal/users/{id}/session?deviceId=...)
         Map<String, String> session = userClient.startSession(user.getId(), deviceId, null);
@@ -70,14 +70,14 @@ public class AuthService {
             refreshTokenStore.revokeAllForUser(user.getEmail());
         }
 
-        Map<String, String> planResponse =
-                subscriptionClient.getUserPlan(user.getId());
-
-        String planCode = planResponse.getOrDefault("planCode", "FREE");
+//        Map<String, String> planResponse =
+//                subscriptionClient.getUserPlan(user.getId());
+//
+//        String planCode = planResponse.getOrDefault("planCode", "FREE");
 
         // 3) Mint tokens WITH sid
         //String accessToken  = jwtUtil.generateToken(user, sid);
-        String accessToken  = jwtUtil.generateToken(user, sid, planCode);
+        String accessToken  = jwtUtil.generateToken(user, sid);
         String refreshToken = jwtUtil.generateRefreshToken(user, sid);
 
         // 4) Persist refresh token ↔ user binding
@@ -115,15 +115,15 @@ public class AuthService {
                 return AuthResponse.from(ResponseCode.AUTH_INVALID_CREDENTIALS, null, null, null);
             }
 
-            if (Boolean.TRUE.equals(user.getPasswordResetRequired())) {
-
-                return AuthResponse.from(
-                        ResponseCode.AUTH_PASSWORD_RESET_REQUIRED,
-                        user,
-                        null,
-                        null
-                );
-            }
+//            if (Boolean.TRUE.equals(user.getPasswordResetRequired())) {
+//
+//                return AuthResponse.from(
+//                        ResponseCode.AUTH_PASSWORD_RESET_REQUIRED,
+//                        user,
+//                        null,
+//                        null
+//                );
+//            }null
 
 
             return AuthResponse.from(ResponseCode.AUTH_LOGIN_SUCCESS, user, null, null);

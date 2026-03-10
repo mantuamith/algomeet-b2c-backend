@@ -34,7 +34,7 @@ public class AdminBulkUserController {
     private final OnboardingProperties onboardingProperties;
 
     // ✅ NEW — License seat enforcement
-    private final LicenseSeatService licenseSeatService;
+    //private final LicenseSeatService licenseSeatService;
 
     @PostMapping("/bulk-upload")
     @PreAuthorize("hasRole('SUPER_ADMIN')")
@@ -50,7 +50,7 @@ public class AdminBulkUserController {
                 .parse(new InputStreamReader(file.getInputStream(), StandardCharsets.UTF_8));
         List<CSVRecord> records = parser.getRecords();
         // 🔐 STEP 1 — Check license seat BEFORE creating user
-        licenseSeatService.assertSeatsAvailableForBulk(records.size());
+        //licenseSeatService.assertSeatsAvailableForBulk(records.size());
 
         List<Map<String, String>> failedRows = new ArrayList<>();
         int created = 0;
