@@ -49,6 +49,8 @@ public class AdminBulkUserController {
                 .withTrim()
                 .parse(new InputStreamReader(file.getInputStream(), StandardCharsets.UTF_8));
         List<CSVRecord> records = parser.getRecords();
+        // 🔐 STEP 1 — Check license seat BEFORE creating user
+        licenseSeatService.assertSeatsAvailableForBulk(records.size());
 
         List<Map<String, String>> failedRows = new ArrayList<>();
         int created = 0;
@@ -56,9 +58,6 @@ public class AdminBulkUserController {
         for (CSVRecord record : parser) {
 
             try {
-                // 🔐 STEP 1 — Check license seat BEFORE creating user
-                licenseSeatService.assertSeatsAvailableForBulk(records.size());
-
                 String username = record.get("username");
                 String email = record.get("email");
                 String phone = record.get("phone");

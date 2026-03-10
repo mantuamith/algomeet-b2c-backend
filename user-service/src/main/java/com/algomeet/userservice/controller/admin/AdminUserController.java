@@ -1,6 +1,7 @@
 package com.algomeet.userservice.controller.admin;
 
 import com.algomeet.userservice.dto.UserRequest;
+import com.algomeet.userservice.license.LicenseSeatService;
 import com.algomeet.userservice.license.licensegaurd.LicenseGuard;
 import com.algomeet.userservice.model.Department;
 import com.algomeet.userservice.model.Role;
@@ -29,6 +30,7 @@ public class AdminUserController {
     private final UserDepartmentRepository userDepartmentRepository;
     private final PasswordEncoder passwordEncoder;
     private final LicenseGuard licenseGuard;
+    private final LicenseSeatService licenseSeatService;
 
     /**
      * Admin creates user directly (HR onboarding use-case)
@@ -38,6 +40,8 @@ public class AdminUserController {
     public ResponseEntity<?> createUser(@RequestBody UserRequest request) {
 
         licenseGuard.assertLicenseActive();
+
+        licenseSeatService.assertSeatAvailable();
         if (userRepository.existsByEmailIgnoreCase(request.getEmail())) {
             throw new RuntimeException("Email already exists");
         }

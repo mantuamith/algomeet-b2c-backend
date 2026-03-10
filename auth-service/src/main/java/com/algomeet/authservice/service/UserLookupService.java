@@ -21,7 +21,7 @@ public class UserLookupService {
         }
         final String key = login.trim();
         try {
-            UserResponse user = userClient.getUserByEmail(key); // your endpoint handles email OR username
+            UserResponse user = userClient.getUserByLogin(key); // your endpoint handles email OR username
             if (user == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found");
             return user;
         } catch (FeignException.NotFound nf) {

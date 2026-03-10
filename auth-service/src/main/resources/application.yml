@@ -13,6 +13,7 @@ spring:
 
 
   datasource:
+#    change this to your own database, not same license-db
     url: jdbc:postgresql://localhost:5432/algo_lic_db
     username: algoUser
     password: algo@123

@@ -224,6 +224,13 @@ public class AuthController implements AuthControllerDoc{
         }
 
         AuthResponse auth = authService.validatePassword(request.getLogin(), request.getPassword());
+        if (auth != null && ResponseCode.AUTH_PASSWORD_RESET_REQUIRED.getCode().equals(auth.getCode())) {
+            return ResponseEntity.status(200).body(Map.of(
+                    "code", "AUTH_PASSWORD_RESET_REQUIRED",
+                    "message", "Reset your password to continue.",
+                    "activeDeviceId", user.getActiveDeviceId()
+            ));
+        }
         if (auth == null || !ResponseCode.AUTH_LOGIN_SUCCESS.getCode().equals(auth.getCode())) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid credentials");
         }

@@ -29,8 +29,17 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())
 
                 .authorizeHttpRequests(auth -> auth
+
+                        // Service-to-service calls
                         .requestMatchers("/internal/**").permitAll()
+
+                        // Auth service may call these
+                        .requestMatchers("/auth/**").permitAll()
+
+                        // Admin APIs require JWT
                         .requestMatchers("/api/admin/**").authenticated()
+
+                        // Everything else requires JWT
                         .anyRequest().authenticated()
                 )
 
@@ -53,6 +62,7 @@ public class SecurityConfig {
         byte[] keyBytes = Files.readAllBytes(Path.of(JWT_PUBLIC_KEY_PATH));
 
         X509EncodedKeySpec spec = new X509EncodedKeySpec(keyBytes);
+
         RSAPublicKey publicKey =
                 (RSAPublicKey) KeyFactory.getInstance("RSA").generatePublic(spec);
 
@@ -60,12 +70,14 @@ public class SecurityConfig {
     }
 
     /**
-     * Convert JWT "role" claim → Spring Security ROLE_
+     * Convert JWT role claim → Spring Security ROLE_
      */
     @Bean
     public JwtAuthenticationConverter jwtAuthenticationConverter() {
+
         JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
         converter.setJwtGrantedAuthoritiesConverter(new RoleClaimConverter());
+
         return converter;
     }
 }
