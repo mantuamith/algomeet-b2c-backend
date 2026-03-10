@@ -1,7 +1,7 @@
 package com.algomeet.userservice.controller.admin;
 
 import com.algomeet.userservice.config.OnboardingProperties;
-import com.algomeet.userservice.license.LicenseSeatService;
+//import com.algomeet.userservice.license.LicenseSeatService;
 import com.algomeet.userservice.model.*;
 import com.algomeet.userservice.repository.*;
 import lombok.RequiredArgsConstructor;

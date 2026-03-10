@@ -1,8 +1,8 @@
 package com.algomeet.userservice.controller.admin;
 
 import com.algomeet.userservice.dto.UserRequest;
-import com.algomeet.userservice.license.LicenseSeatService;
-import com.algomeet.userservice.license.licensegaurd.LicenseGuard;
+//import com.algomeet.userservice.license.LicenseSeatService;
+//import com.algomeet.userservice.license.licensegaurd.LicenseGuard;
 import com.algomeet.userservice.model.Department;
 import com.algomeet.userservice.model.Role;
 import com.algomeet.userservice.model.User;

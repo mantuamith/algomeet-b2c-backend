@@ -27,21 +27,21 @@ public class UserController implements UserControllerDoc{
 	private UserService userService;
 	
 	@GetMapping
-	@PreAuthorize("hasAnyRole('SA','ADMIN')")
+	@PreAuthorize("hasAnyRole('SUPER_ADMIN','SA','ADMIN')")
 	public ResponseEntity<? extends CommonResponse<?>> getUsers(SearchUsersFilter filter){
 		return ResponseEntity.ok(CommonResponse.from(ResponseCode.SUCCESS, userService.searchUsers(filter)));
 	}	
 	
 	// GET user 
 	@GetMapping("/{id}")
-	@PreAuthorize("hasAnyRole('SA','ADMIN')")
+	@PreAuthorize("hasAnyRole('SUPER_ADMIN','SA','ADMIN')")
 	public ResponseEntity<CommonResponse<UserResponse>> findById(@PathVariable Long id) {
 		return ResponseEntity.ok(CommonResponse.from(ResponseCode.SUCCESS, userService.findUserById(id)));
 	}
 
 	// GET user 
 	@GetMapping("/by-user-key/{userKey}")
-	@PreAuthorize("hasAnyRole('SA','ADMIN')")
+	@PreAuthorize("hasAnyRole('SUPER_ADMIN','SA','ADMIN')")
 	public ResponseEntity<CommonResponse<UserResponse>> getUserByUserKey(@PathVariable UUID userKey) {
 		return ResponseEntity.ok(CommonResponse.from(ResponseCode.SUCCESS, userService.findUserByUserKey(userKey)));
 	}	

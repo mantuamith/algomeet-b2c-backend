@@ -26,3 +26,18 @@ spring:
 
 server:
   port: 8082
+
+algomeet:
+  onboarding:
+    default-password: ${ALGOMEET_ONBOARDING_DEFAULT_PASSWORD:Welcome@123}
+  bootstrap:
+    enabled: true
+    tenant-id: 1
+
+    admin:
+      username: "superadmin"
+      email: "admin@algomeet.local"
+      password: "Admin@123"
+      firstName: "System"
+      lastName: "Administrator"
+      lang: "en"
