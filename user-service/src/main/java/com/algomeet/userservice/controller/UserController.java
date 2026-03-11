@@ -121,6 +121,41 @@ public class UserController {
         }
     }
 
+    @GetMapping("/lookup/exact")
+    public Optional<User> exact(@RequestParam("q") String qRaw) {
+        final String q = qRaw == null ? "" : qRaw.trim();
+        if (q.isEmpty()) return Optional.empty();
+
+        // Try most likely first, then fall through
+        // 1) email?
+        if (q.indexOf('@') > 0) {
+            var byEmail = userRepository.findByEmailIgnoreCase(q);
+            if (byEmail.isPresent())
+                return byEmail;
+        }
+
+        // 2) username (your “userId” string)
+        var byUsername = userRepository.findByUsernameIgnoreCase(q);
+        if (byUsername.isPresent()) return byUsername;
+
+        // 3) last chance: if not email but they typed an email-looking value missing case
+        if (q.indexOf('@') > 0) {
+            return userRepository.findByEmailIgnoreCase(q);
+        }
+
+        // 4) UUID (user_key column)?
+        try {
+            UUID key = UUID.fromString(q);
+            var byKey = userRepository.findByUserKey(key);
+            if (byKey.isPresent())
+                return byKey;
+        } catch (IllegalArgumentException ignore) {
+            // not a valid UUID
+        }
+
+        return Optional.empty();
+    }
+
     @PutMapping("/{id}/activate-after-reset")
     public ResponseEntity<Void> activateAfterPasswordReset(@PathVariable Long id) {
 
