@@ -47,7 +47,7 @@ algomeet:
     default-password: ${ALGOMEET_ONBOARDING_DEFAULT_PASSWORD:Welcome@123}
   bootstrap:
     enabled: true
-    tenant-id: 1
+    tenant-id: 0
 
     admin:
       username: "superadmin"

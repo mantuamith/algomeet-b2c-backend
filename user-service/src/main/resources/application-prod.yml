@@ -9,6 +9,11 @@ spring:
     password: ${SPRING_DATASOURCE_PASSWORD}
     driver-class-name: org.postgresql.Driver
 
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          secret-key: ${SPRING_JWT_SECRET}
   jpa:
     hibernate:
       ddl-auto: update
@@ -32,7 +37,7 @@ algomeet:
     default-password: ${ALGOMEET_ONBOARDING_DEFAULT_PASSWORD:Welcome@123}
   bootstrap:
     enabled: true
-    tenant-id: 1
+    tenant-id: 0
 
     admin:
       username: "superadmin"

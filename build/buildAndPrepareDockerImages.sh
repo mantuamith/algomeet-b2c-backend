@@ -1,10 +1,10 @@
 #!/bin/bash
 
 # List of all Spring Boot services
-ALL_SERVICES=("auth-service" "meeting-service" "user-service")
+ALL_SERVICES=("auth-service" "meeting-service" "user-service" "media-service")
 
 # GitHub organization for GHCR
-GITHUB_ORG="algoframe-private-limited"
+GITHUB_ORG="algoframe-india"
 
 # Defaults
 PUSH_IMAGES=false
