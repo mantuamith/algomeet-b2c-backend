@@ -184,15 +184,15 @@ public class AuthService {
         }
 
         // 3) load user
-        UserResponse user = userClient.getUserByEmail(email);
+        UserResponse user = userClient.getUserByLogin(email);
         if (user == null) {
             return AuthResponse.from(ResponseCode.AUTH_LOGIN_FAILED, null);
         }
-        var validation = userClient.validateLogin(user.getId());
-
-        if (!validation.isAllowed()) {
-            return AuthResponse.from(ResponseCode.AUTH_LOGIN_BLOCKED, user);
-        }
+//        var validation = userClient.validateLogin(user.getId());
+//
+//        if (!validation.isAllowed()) {
+//            return AuthResponse.from(ResponseCode.AUTH_LOGIN_BLOCKED, user);
+//        }
 
         // 4) compare with server-authoritative SID
         String currentSid = sidCache.getCurrentSid(email); // your existing cache
@@ -200,13 +200,13 @@ public class AuthService {
             // either revoked or another login rotated SID
             return AuthResponse.from(ResponseCode.AUTH_SESSION_REVOKED, user);
         }
-        Map<String, String> planResponse =
-                subscriptionClient.getUserPlan(user.getId());
-
-        String latestPlan = planResponse.getOrDefault("planCode", "FREE");
+//        Map<String, String> planResponse =
+//                subscriptionClient.getUserPlan(user.getId());
+//
+//        String latestPlan = planResponse.getOrDefault("planCode", "FREE");
 
         // 5) issue new ACCESS token with SAME sid; optionally extend/rotate refresh here
-        String newAccess = jwtUtil.generateToken(user, currentSid, latestPlan);
+        String newAccess = jwtUtil.generateToken(user, currentSid);
         // You can choose to reuse the same RT (until it nears expiry) or rotate it every time:
         String newRefresh = jwtUtil.generateRefreshToken(user, currentSid);
 
