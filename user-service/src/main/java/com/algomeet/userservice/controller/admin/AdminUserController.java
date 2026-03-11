@@ -35,7 +35,7 @@ public class AdminUserController {
     /**
      * Admin creates user directly (HR onboarding use-case)
      */
-    @PreAuthorize("hasRole('SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN')")
     @PostMapping
     public ResponseEntity<?> createUser(@RequestBody UserRequest request) {
 

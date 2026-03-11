@@ -8,6 +8,7 @@ import com.algomeet.userservice.repository.UserDepartmentRepository;
 import com.algomeet.userservice.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -20,6 +21,7 @@ public class AdminUserDepartmentController {
     private final UserDepartmentRepository userDepartmentRepository;
 
     // Assign / Change Department
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN')")
     @PutMapping("/{userId}/department/{departmentId}")
     public ResponseEntity<?> assignDepartment(@PathVariable Long userId,
                                               @PathVariable Long departmentId) {

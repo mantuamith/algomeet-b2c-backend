@@ -37,7 +37,7 @@ public class AdminBulkUserController {
     //private final LicenseSeatService licenseSeatService;
 
     @PostMapping("/bulk-upload")
-    @PreAuthorize("hasRole('SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN')")
     public ResponseEntity<?> bulkUpload(@RequestParam("file") MultipartFile file) throws Exception {
 
         if (file.isEmpty()) {

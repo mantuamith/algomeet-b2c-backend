@@ -17,7 +17,7 @@ public class AdminDepartmentController {
     private final DepartmentRepository departmentRepository;
 
     // ---------------- CREATE ----------------
-    @PreAuthorize("hasRole('SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN')")
     @PostMapping
     public ResponseEntity<Department> create(@RequestBody Department dept) {
 
@@ -39,7 +39,7 @@ public class AdminDepartmentController {
     }
 
     // ---------------- UPDATE ----------------
-    @PreAuthorize("hasRole('SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN')")
     @PutMapping("/{id}")
     public ResponseEntity<Department> update(
             @PathVariable Long id,
@@ -56,7 +56,7 @@ public class AdminDepartmentController {
     }
 
     // ---------------- DELETE ----------------
-    @PreAuthorize("hasRole('SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN')")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
 
