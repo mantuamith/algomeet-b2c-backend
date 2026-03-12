@@ -235,7 +235,15 @@ public class UserController {
 
         return ResponseEntity.ok(departments);
     }
-
+    /**
+     * Fetch current active sid by email (used by JWT filter to invalidate old tokens instantly).
+     */
+    @GetMapping("/active-sid")
+    public ResponseEntity<Map<String, String>> getActiveSid(@RequestParam("email") String email) {
+        return userRepository.findByEmail(email)
+                .map(u -> ResponseEntity.ok(Map.of("sid", u.getActiveSessionId())))
+                .orElse(ResponseEntity.notFound().build());
+    }
 
     // ---------------- LOOKUP ----------------
     @GetMapping("/lookup")
