@@ -2,6 +2,8 @@ package com.algomeet.userservice.repository;
 
 import com.algomeet.multitenancy.annotations.UsePublicSchema;
 import com.algomeet.userservice.model.User;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -40,4 +42,26 @@ public interface UserRepository extends JpaRepository<User, Long> {
     List<User> findAllByUserKeyIn(List<UUID> keys);
 
     List<User> findByUserKeyIn(Collection<UUID> keys);
+
+    @Query("""
+SELECT
+u.id as id,
+u.username as username,
+u.email as email,
+u.password as password,
+r.name as role,
+u.activeDeviceId as activeDeviceId,
+u.userKey as userKey,
+u.loginTypePolicy as loginTypePolicy,
+u.tenantId as tenantId,
+u.lang as lang,
+u.passwordResetRequired as passwordResetRequired,
+u.accountStatus as accountStatus,
+d.name as departmentName
+FROM User u
+LEFT JOIN Role r ON r.id = u.roleId
+LEFT JOIN UserDepartment ud ON ud.userId = u.id
+LEFT JOIN Department d ON d.id = ud.departmentId
+""")
+    Page<UserSearchProjection> searchUsers(Pageable pageable);
 }

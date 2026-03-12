@@ -1,5 +1,6 @@
 package com.algomeet.userservice.controller;
 
+import com.algomeet.userservice.dto.PageResponse;
 import com.algomeet.userservice.dto.UserDto;
 import com.algomeet.userservice.enums.ResponseCode;
 import com.algomeet.userservice.dto.UserRequest;
@@ -7,6 +8,7 @@ import com.algomeet.userservice.dto.UserResponse;
 import com.algomeet.userservice.model.*;
 import com.algomeet.userservice.repository.*;
 
+import com.algomeet.userservice.service.UserQueryService;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -29,6 +31,7 @@ public class UserController {
     private final RoleRepository roleRepository;
     private final UserDepartmentRepository userDepartmentRepository;
     private final DepartmentRepository departmentRepository;
+    private final UserQueryService userQueryService;
 
 
     // ---------------- CREATE USER ----------------
@@ -308,5 +311,16 @@ public class UserController {
         dto.setRole(u.getRole() != null ? u.getRole().getName() : null);
 
         return dto;
+    }
+
+    @GetMapping()
+    public ResponseEntity<PageResponse<UserResponse>> searchUsers(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size
+    ) {
+
+        return ResponseEntity.ok(
+                userQueryService.searchUsers(page, size)
+        );
     }
 }

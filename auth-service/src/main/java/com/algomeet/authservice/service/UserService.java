@@ -1,5 +1,7 @@
 package com.algomeet.authservice.service;
 
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import lombok.extern.slf4j.Slf4j;
@@ -20,22 +22,21 @@ public class UserService {
 	private final UserClient userClient;
 	
 	public PageResponse<UserResponse> searchUsers(SearchUsersFilter filter) {
-		PageResponse<UserResponse> page = null;
-		try {
-				page =  userClient.findAll(filter.getUsername(),
-				filter.getEmail(),
-				filter.getPhoneNumber(),
-				filter.getPage(),
-				filter.getSize(),
-				filter.getSortBy(),
-				filter.getDirection(),
-				filter.getTenantId()				
-				).getBody();	
-		} catch(Exception ex) {
-			log.warn("user-service findAll failed: {}", ex.toString());
-			return null;
-		}
-		return page;
+		PageResponse<UserResponse> rawPage =
+				userClient.findAll(filter.getPage(), filter.getSize()).getBody();
+
+		assert rawPage != null;
+
+		List<UserResponse> users = rawPage.getContent();
+
+        return PageResponse.<UserResponse>builder()
+                .content(users)
+                .page(rawPage.getPage())
+                .size(rawPage.getSize())
+                .totalElements(rawPage.getTotalElements())
+                .totalPages(rawPage.getTotalPages())
+                .last(rawPage.isLast())
+                .build();
 	}
 	
 	public UserResponse findUserById(Long id) {

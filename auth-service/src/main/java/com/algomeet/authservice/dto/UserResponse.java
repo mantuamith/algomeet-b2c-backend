@@ -3,6 +3,7 @@ package com.algomeet.authservice.dto;
 import java.util.Map;
 import java.util.UUID;
 
+import lombok.Builder;
 import org.springframework.security.access.AccessDeniedException;
 
 import com.algomeet.authservice.enums.UserRole;
@@ -20,6 +21,7 @@ import java.util.UUID;
 @AllArgsConstructor
 @NoArgsConstructor
 @JsonInclude(JsonInclude.Include.NON_NULL)
+@Builder
 public class UserResponse implements SecuredDto{
     private Long id;
     private String username;
@@ -30,7 +32,8 @@ public class UserResponse implements SecuredDto{
     private boolean enabled;
     private Short loginTypePolicy;
     private String activeDeviceId;
-    private UUID userKey;    
+    private UUID userKey;
+    private String departmentName;
     /**
      * Coming from Apple APN, or Google Firebase
      */
@@ -61,6 +64,11 @@ public class UserResponse implements SecuredDto{
             try {
                 this.loginTypePolicy = Short.valueOf((String) ltp);
             } catch (NumberFormatException ignored) {}
+        }
+
+        Object dept = map.get("departmentName");
+        if (dept != null) {
+            this.departmentName = dept.toString();
         }
 
         // ✅ FIXED — safely read Boolean

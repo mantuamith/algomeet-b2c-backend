@@ -2,8 +2,10 @@ package com.algomeet.userservice.dto;
 
 import com.algomeet.userservice.model.User;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 
 @Data
+@NoArgsConstructor
 public class UserResponse {
     private Long id;
     private String username;
@@ -12,6 +14,8 @@ public class UserResponse {
     private String role;
     private boolean enabled;
     private String activeDeviceId;
+    private String departmentName;
+
 
     /**
      * Coming from Apple APN, or Google Firebase
