@@ -68,6 +68,7 @@ public class SystemBootstrap implements CommandLineRunner {
         User admin = new User();
 
         admin.setUserKey(UUID.randomUUID());
+        admin.setPasswordResetRequired(false);
 
         admin.setUsername(adminCfg.getUsername());
         admin.setEmail(adminCfg.getEmail());
@@ -75,6 +76,7 @@ public class SystemBootstrap implements CommandLineRunner {
 
         admin.setFirstName(adminCfg.getFirstName());
         admin.setLastName(adminCfg.getLastName());
+        admin.setDepartmentName(adminCfg.getDepartmentName());
 
         admin.setLang(adminCfg.getLang());
 

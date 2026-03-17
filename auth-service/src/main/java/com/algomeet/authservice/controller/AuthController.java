@@ -40,11 +40,10 @@ public class AuthController implements AuthControllerDoc{
     private final JwtUtil jwtUtil;
     private final AuthProperties props;
     private final UserLookupService userLookupService;
-    //private final OtpService otpService;
+
     private final LoginPolicyResolver loginPolicyResolver;
 
-    //private final PasswordResetService passwordResetService;
-    //private final NotificationService notificationService;
+
 
     private final UserClient userClient;
     private final UserProfileService userProfileService;    
@@ -88,6 +87,7 @@ public class AuthController implements AuthControllerDoc{
         authService.completeFirstLoginReset(request);
 
         return ResponseEntity.ok(Map.of(
+                "code", "AUTH_PASSWORD_RESET_SUCCESS",
                 "message", "Password changed successfully. Please login again."
         ));
     }
@@ -224,13 +224,12 @@ public class AuthController implements AuthControllerDoc{
         }
 
         AuthResponse auth = authService.validatePassword(request.getLogin(), request.getPassword());
-//        if (auth != null && ResponseCode.AUTH_PASSWORD_RESET_REQUIRED.getCode().equals(auth.getCode())) {
-//            return ResponseEntity.status(200).body(Map.of(
-//                    "code", "AUTH_PASSWORD_RESET_REQUIRED",
-//                    "message", "Reset your password to continue.",
-//                    "activeDeviceId", user.getActiveDeviceId()
-//            ));
-//        }
+        if (auth != null && ResponseCode.AUTH_PASSWORD_RESET_REQUIRED.getCode().equals(auth.getCode())) {
+            return ResponseEntity.status(200).body(Map.of(
+                    "code", "AUTH_PASSWORD_RESET_REQUIRED",
+                    "message", "Reset your password to continue."
+            ));
+        }
         if (auth == null || !ResponseCode.AUTH_LOGIN_SUCCESS.getCode().equals(auth.getCode())) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid credentials");
         }
@@ -263,7 +262,7 @@ public class AuthController implements AuthControllerDoc{
                 AuthResponse finalTokens = authService.issueTokensFor(user, request.getDeviceId(), override);
                 
                 // Update user used to login device token
-               	//userClient.updateDeviceTypeAndToken(user.getId(), request.getDeviceType().name(), request.getDeviceToken());
+               //	userClient.updateDeviceTypeAndToken(user.getId(), request.getDeviceType().name(), request.getDeviceToken());
                	               	
 //               	if (StringUtils.hasLength(request.getLang())) {
 //               		// Update to user preferred language
@@ -271,10 +270,10 @@ public class AuthController implements AuthControllerDoc{
 //               		userProfileUpdateRequest.setLang(request.getLang());
 //               		userProfileService.updateProfile(user.getUserKey(), userProfileUpdateRequest);
 //               	}
-//
-//                String refId = (user.getUserKey() != null)
-//                        ? user.getUserKey().toString()
-//                        : String.valueOf(user.getUsername());
+
+                String refId = (user.getUserKey() != null)
+                        ? user.getUserKey().toString()
+                        : String.valueOf(user.getUsername());
 
                 return ResponseEntity.ok(finalTokens);
             }

@@ -1,5 +1,8 @@
 package com.algomeet.userservice.controller.admin;
 
+import com.algomeet.userservice.dto.ApiResponse;
+import com.algomeet.userservice.dto.DepartmentAssignmentResponse;
+import com.algomeet.userservice.exception.ResourceNotFoundException;
 import com.algomeet.userservice.model.Department;
 import com.algomeet.userservice.model.User;
 import com.algomeet.userservice.model.UserDepartment;
@@ -11,6 +14,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/admin/users")
 @RequiredArgsConstructor
@@ -20,29 +25,70 @@ public class AdminUserDepartmentController {
     private final DepartmentRepository departmentRepository;
     private final UserDepartmentRepository userDepartmentRepository;
 
-    // Assign / Change Department
+    /**
+     * Assign or change user's department
+     */
     @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN')")
     @PutMapping("/{userId}/department/{departmentId}")
-    public ResponseEntity<?> assignDepartment(@PathVariable Long userId,
-                                              @PathVariable Long departmentId) {
+    public ResponseEntity<ApiResponse<Void>> assignDepartment(
+            @PathVariable Long userId,
+            @PathVariable Long departmentId) {
 
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
         Department dept = departmentRepository.findById(departmentId)
                 .filter(d -> !d.isDeleted())
-                .orElseThrow(() -> new RuntimeException("Department not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Department not found"));
 
-        // Remove old mapping (1 department per user)
         userDepartmentRepository.deleteAllByUserId(userId);
 
-        // Create new mapping
         UserDepartment mapping = new UserDepartment();
         mapping.setUserId(userId);
         mapping.setDepartmentId(departmentId);
 
         userDepartmentRepository.save(mapping);
 
-        return ResponseEntity.ok("Department assigned successfully");
+        return ResponseEntity.ok(
+                new ApiResponse<>(
+                        true,
+                        "Department assigned successfully",
+                        null
+                )
+        );
+    }
+
+    /**
+     * Get user's department
+     */
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN')")
+    @GetMapping("/{userId}/department")
+    public ResponseEntity<ApiResponse<DepartmentAssignmentResponse>> getUserDepartment(
+            @PathVariable Long userId) {
+
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+
+        List<UserDepartment> mappings = userDepartmentRepository.findByUserId(userId);
+
+        if (mappings.isEmpty()) {
+            throw new ResourceNotFoundException("User has no department assigned");
+        }
+
+        Long deptId = mappings.get(0).getDepartmentId();
+
+        Department dept = departmentRepository.findById(deptId)
+                .orElseThrow(() -> new ResourceNotFoundException("Department not found"));
+
+        DepartmentAssignmentResponse response =
+                new DepartmentAssignmentResponse(userId, deptId, dept.getName());
+
+        return ResponseEntity.ok(
+                new ApiResponse<>(
+                        true,
+                        "User department fetched successfully",
+                        response
+                )
+        );
     }
 }

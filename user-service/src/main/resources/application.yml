@@ -7,6 +7,11 @@ spring:
 spring:
   application:
     name: user-service
+  servlet:
+    multipart:
+      enabled: true
+      max-file-size: 10MB
+      max-request-size: 10MB
   config:
     activate:
       on-profile: local
@@ -24,6 +29,7 @@ spring:
     properties:
       hibernate:
         dialect: org.hibernate.dialect.PostgreSQLDialect
+        jdbc.batch_size: 50
 
   security:
     oauth2:
@@ -55,6 +61,7 @@ algomeet:
       password: "Admin@123"
       firstName: "System"
       lastName: "Administrator"
+      departmentName: "IT System Admin"
       lang: "en"
   license:
     product-code: ALGOMEET

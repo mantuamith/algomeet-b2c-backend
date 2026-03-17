@@ -7,6 +7,7 @@ import lombok.*;
 
 import java.math.BigDecimal;
 
+import java.time.LocalDate;
 import java.util.Locale;
 import java.util.UUID;
 
@@ -62,8 +63,8 @@ public class User {
     private String country;
     private String region;
     private String city;
-
-
+    private GENDER gender;
+    private Long dob;
 
     @Column(name = "is_email_verified", nullable = false)
     private boolean isEmailVerified = false;

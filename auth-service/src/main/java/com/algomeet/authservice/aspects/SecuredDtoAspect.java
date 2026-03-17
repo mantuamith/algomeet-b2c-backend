@@ -8,7 +8,6 @@ import org.springframework.stereotype.Component;
 
 import com.algomeet.authservice.dto.AuthResponse;
 import com.algomeet.authservice.dto.CommonResponse;
-import com.algomeet.authservice.dto.RegisterVerifyResponse;
 import com.algomeet.authservice.dto.SecuredDto;
 import com.algomeet.authservice.dto.UserResponse;
 
@@ -61,13 +60,7 @@ public class SecuredDtoAspect {
 	@SuppressWarnings("unchecked")
 	private void handleResponse(Object response) {
 		try {	
-			if (response instanceof RegisterVerifyResponse) {
-				RegisterVerifyResponse resp = (RegisterVerifyResponse) response;
-				UserResponse userResp = resp.getUser();
-				if (userResp instanceof SecuredDto) {
-					userResp.secured();
-				}
-			} else if(response instanceof ResponseEntity) {
+			if(response instanceof ResponseEntity) {
 				ResponseEntity<Object> respEntity = (ResponseEntity<Object>) response;
 
 				if (respEntity.getBody() instanceof AuthResponse) {

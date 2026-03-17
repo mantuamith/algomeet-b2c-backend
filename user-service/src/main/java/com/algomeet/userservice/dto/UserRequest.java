@@ -1,5 +1,6 @@
 package com.algomeet.userservice.dto;
 
+import com.algomeet.userservice.model.GENDER;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -40,4 +41,9 @@ public class UserRequest {
 
     // Used to assign user to department during creation
     private Long departmentId;
+
+    //Set to true if user is a new user
+    private GENDER gender;
+
+    private Long dob;
 }
