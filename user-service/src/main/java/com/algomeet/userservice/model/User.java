@@ -63,6 +63,8 @@ public class User {
     private String country;
     private String region;
     private String city;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "gender")
     private GENDER gender;
     private Long dob;
 
