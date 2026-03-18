@@ -66,7 +66,7 @@ public class UserBulkUploadService {
                 String roleName = record.get("role");
                 String departmentName = record.get("department");
 
-                if (userRepository.existsByEmailIgnoreCase(email)) {
+                if (userRepository.existsByEmailIgnoreCaseAndIsDeletedFalse(email)) {
                     throw new RuntimeException("Email already exists: " + email);
                 }
 
@@ -87,7 +87,7 @@ public class UserBulkUploadService {
         // ===============================
         // STEP 2: SEAT CALCULATION (PARTIAL MODE)
         // ===============================
-        long usedSeats = userRepository.count();
+        long usedSeats = userRepository.countByIsDeletedFalse();
         int licensedSeats = Math.toIntExact(licenseSeatService.getUsage().getLicensedSeats());
 
         long availableSeats = licensedSeats - usedSeats;

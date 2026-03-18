@@ -3,21 +3,36 @@ spring:
     activate:
       on-profile: prod
 
+  application:
+    name: user-service
+
+  servlet:
+    multipart:
+      enabled: true
+      max-file-size: 20MB
+      max-request-size: 20MB
+
   datasource:
     url: ${SPRING_DATASOURCE_URL}
     username: ${SPRING_DATASOURCE_USERNAME}
     password: ${SPRING_DATASOURCE_PASSWORD}
     driver-class-name: org.postgresql.Driver
 
+  jpa:
+    hibernate:
+      ddl-auto: validate   # ✅ NEVER update in prod
+    show-sql: false        # ✅ disable SQL logs
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        jdbc.batch_size: 50
+        format_sql: false
+
   security:
     oauth2:
       resourceserver:
         jwt:
           secret-key: ${SPRING_JWT_SECRET}
-  jpa:
-    hibernate:
-      ddl-auto: update
-    show-sql: true
 
   data:
     redis:
@@ -32,17 +47,45 @@ spring:
 server:
   port: 8082
 
+# ===============================
+# ALGOMEET CONFIG
+# ===============================
 algomeet:
   onboarding:
-    default-password: ${ALGOMEET_ONBOARDING_DEFAULT_PASSWORD:Welcome@123}
+    default-password: ${ALGOMEET_ONBOARDING_DEFAULT_PASSWORD}
+
   bootstrap:
-    enabled: true
-    tenant-id: 0
+    enabled: ${BOOTSTRAP_ENABLED:false}   # ✅ disable in prod by default
+    tenant-id: ${BOOTSTRAP_TENANT_ID:0}
 
     admin:
-      username: "superadmin"
-      email: "admin@algomeet.local"
-      password: "Admin@123"
-      firstName: "System"
-      lastName: "Administrator"
-      lang: "en"
+      username: ${BOOTSTRAP_ADMIN_USERNAME}
+      email: ${BOOTSTRAP_ADMIN_EMAIL}
+      password: ${BOOTSTRAP_ADMIN_PASSWORD}
+      firstName: ${BOOTSTRAP_ADMIN_FIRSTNAME:System}
+      lastName: ${BOOTSTRAP_ADMIN_LASTNAME:Administrator}
+      lang: ${BOOTSTRAP_ADMIN_LANG:en}
+
+  license:
+    product-code: ${LICENSE_PRODUCT_CODE:ALGOMEET}
+    license-file-path: ${LICENSE_FILE_PATH}
+    public-keys:
+      algoframe-key-2025-01: ${LICENSE_KEY_2025_PATH}
+      algoframe-key-2026-01: ${LICENSE_KEY_2026_PATH}
+
+# ===============================
+# LICENSE REFRESH
+# ===============================
+license:
+  refresh:
+    ms: ${LICENSE_REFRESH_MS:86400000}   # ✅ default 1 day
+
+# ===============================
+# LOGGING
+# ===============================
+logging:
+  level:
+    root: INFO
+    com.algomeet: INFO
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger - %msg%n"

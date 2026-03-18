@@ -92,6 +92,9 @@ public class User {
     @JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
     private Role role;
 
+    @Column(name = "is_deleted", nullable = false)
+    private boolean isDeleted = false;
+
 
     @Column(name = "tenant_id", nullable = false, columnDefinition = "int default 0")
     private Integer tenantId = 0;

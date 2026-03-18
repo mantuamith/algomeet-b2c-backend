@@ -25,9 +25,6 @@ public class AdminUserDepartmentController {
     private final DepartmentRepository departmentRepository;
     private final UserDepartmentRepository userDepartmentRepository;
 
-    /**
-     * Assign or change user's department
-     */
     @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN')")
     @PutMapping("/{userId}/department/{departmentId}")
     public ResponseEntity<ApiResponse<Void>> assignDepartment(
@@ -35,6 +32,7 @@ public class AdminUserDepartmentController {
             @PathVariable Long departmentId) {
 
         User user = userRepository.findById(userId)
+                .filter(u -> !u.isDeleted()) // ✅ important
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
         Department dept = departmentRepository.findById(departmentId)
@@ -50,23 +48,23 @@ public class AdminUserDepartmentController {
         userDepartmentRepository.save(mapping);
 
         return ResponseEntity.ok(
-                new ApiResponse<>(
-                        true,
-                        "Department assigned successfully",
-                        null
-                )
+                ApiResponse.<Void>builder()
+                        .success(true)
+                        .message("Department assigned successfully")
+                        .data(null)
+                        .status(200)
+                        .timestamp(java.time.Instant.now())
+                        .build()
         );
     }
 
-    /**
-     * Get user's department
-     */
     @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN')")
     @GetMapping("/{userId}/department")
     public ResponseEntity<ApiResponse<DepartmentAssignmentResponse>> getUserDepartment(
             @PathVariable Long userId) {
 
         User user = userRepository.findById(userId)
+                .filter(u -> !u.isDeleted())
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
         List<UserDepartment> mappings = userDepartmentRepository.findByUserId(userId);
@@ -84,11 +82,13 @@ public class AdminUserDepartmentController {
                 new DepartmentAssignmentResponse(userId, deptId, dept.getName());
 
         return ResponseEntity.ok(
-                new ApiResponse<>(
-                        true,
-                        "User department fetched successfully",
-                        response
-                )
+                ApiResponse.<DepartmentAssignmentResponse>builder()
+                        .success(true)
+                        .message("User department fetched successfully")
+                        .data(response)
+                        .status(200)
+                        .timestamp(java.time.Instant.now())
+                        .build()
         );
     }
 }

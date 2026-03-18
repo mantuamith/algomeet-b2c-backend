@@ -1,9 +1,11 @@
 package com.algomeet.userservice.controller.admin;
 
+import com.algomeet.userservice.dto.ApiResponse;
 import com.algomeet.userservice.license.LicenseRuntimeLoader;
 import com.algomeet.userservice.license.LicenseSeatService;
 import com.algomeet.userservice.dto.LicenseUsageResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
@@ -17,14 +19,35 @@ public class LicenseAdminController {
 
     @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN')")
     @GetMapping("/usage")
-    public LicenseUsageResponse usage() {
-        return licenseSeatService.getUsage();
+    public ResponseEntity<ApiResponse<LicenseUsageResponse>> usage() {
+
+        LicenseUsageResponse usage = licenseSeatService.getUsage();
+
+        return ResponseEntity.ok(
+                ApiResponse.<LicenseUsageResponse>builder()
+                        .success(true)
+                        .message("License usage fetched successfully")
+                        .data(usage)
+                        .status(200)
+                        .timestamp(java.time.Instant.now())
+                        .build()
+        );
     }
 
     @PreAuthorize("hasRole('SUPER_ADMIN')")
     @PostMapping("/reload")
-    public String reload() {
+    public ResponseEntity<ApiResponse<Void>> reload() {
+
         licenseRuntimeLoader.reload();
-        return "License reloaded successfully";
+
+        return ResponseEntity.ok(
+                ApiResponse.<Void>builder()
+                        .success(true)
+                        .message("License reloaded successfully")
+                        .data(null)
+                        .status(200)
+                        .timestamp(java.time.Instant.now())
+                        .build()
+        );
     }
 }

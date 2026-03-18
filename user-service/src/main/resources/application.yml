@@ -73,3 +73,7 @@ algomeet:
 logging:
   level:
     com.algomeet: DEBUG
+
+license:
+  refresh:
+    ms: 86400000   # 5 minutes

@@ -11,6 +11,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -32,12 +33,14 @@ public class AdminDepartmentController {
 
         Department saved = departmentRepository.save(dept);
 
-        return ResponseEntity.status(HttpStatus.OK)
-                .body(new ApiResponse<>(
-                        true,
-                        "Department created successfully",
-                        new DepartmentResponse(saved)
-                ));
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ApiResponse.<DepartmentResponse>builder()
+                        .success(true)
+                        .message("Department created successfully")
+                        .data(new DepartmentResponse(saved))
+                        .status(201)
+                        .timestamp(Instant.now())
+                        .build());
     }
 
     // ---------------- LIST ----------------
@@ -52,11 +55,13 @@ public class AdminDepartmentController {
                         .collect(Collectors.toList());
 
         return ResponseEntity.ok(
-                new ApiResponse<>(
-                        true,
-                        "Departments fetched successfully",
-                        departments
-                )
+                ApiResponse.<List<DepartmentResponse>>builder()
+                        .success(true)
+                        .message("Departments fetched successfully")
+                        .data(departments)
+                        .status(200)
+                        .timestamp(Instant.now())
+                        .build()
         );
     }
 
@@ -69,6 +74,7 @@ public class AdminDepartmentController {
     ) {
 
         Department dept = departmentRepository.findById(id)
+                .filter(d -> !d.isDeleted()) // ✅ avoid updating deleted
                 .orElseThrow(() -> new ResourceNotFoundException("Department not found"));
 
         dept.setName(req.getName());
@@ -77,11 +83,13 @@ public class AdminDepartmentController {
         Department updated = departmentRepository.save(dept);
 
         return ResponseEntity.ok(
-                new ApiResponse<>(
-                        true,
-                        "Department updated successfully",
-                        new DepartmentResponse(updated)
-                )
+                ApiResponse.<DepartmentResponse>builder()
+                        .success(true)
+                        .message("Department updated successfully")
+                        .data(new DepartmentResponse(updated))
+                        .status(200)
+                        .timestamp(Instant.now())
+                        .build()
         );
     }
 
@@ -93,17 +101,23 @@ public class AdminDepartmentController {
         Department dept = departmentRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Department not found"));
 
+        if (dept.isDeleted()) {
+            throw new ResourceNotFoundException("Department already deleted");
+        }
+
         dept.setDeleted(true);
         dept.setStatus("INACTIVE");
 
         departmentRepository.save(dept);
 
         return ResponseEntity.ok(
-                new ApiResponse<>(
-                        true,
-                        "Department deleted successfully",
-                        null
-                )
+                ApiResponse.<Void>builder()
+                        .success(true)
+                        .message("Department deleted successfully")
+                        .data(null)
+                        .status(200)
+                        .timestamp(Instant.now())
+                        .build()
         );
     }
 }

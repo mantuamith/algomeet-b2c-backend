@@ -7,14 +7,8 @@ import com.algomeet.userservice.exception.BadRequestException;
 import com.algomeet.userservice.exception.ResourceNotFoundException;
 import com.algomeet.userservice.license.LicenseSeatService;
 import com.algomeet.userservice.license.licensegaurd.LicenseGuard;
-import com.algomeet.userservice.model.Department;
-import com.algomeet.userservice.model.Role;
-import com.algomeet.userservice.model.User;
-import com.algomeet.userservice.model.UserDepartment;
-import com.algomeet.userservice.repository.DepartmentRepository;
-import com.algomeet.userservice.repository.RoleRepository;
-import com.algomeet.userservice.repository.UserDepartmentRepository;
-import com.algomeet.userservice.repository.UserRepository;
+import com.algomeet.userservice.model.*;
+import com.algomeet.userservice.repository.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -22,6 +16,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.Instant;
 import java.util.UUID;
 
 @RestController
@@ -37,9 +32,7 @@ public class AdminUserController {
     private final LicenseGuard licenseGuard;
     private final LicenseSeatService licenseSeatService;
 
-    /**
-     * Admin creates user directly (HR onboarding use-case)
-     */
+    // ---------------- CREATE USER ----------------
     @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN')")
     @PostMapping
     public ResponseEntity<ApiResponse<UserResponse>> createUser(@RequestBody UserRequest request) {
@@ -47,7 +40,8 @@ public class AdminUserController {
         licenseGuard.assertLicenseActive();
         licenseSeatService.assertSeatAvailable();
 
-        if (userRepository.existsByEmailIgnoreCase(request.getEmail())) {
+        // ✅ Soft-delete aware check
+        if (userRepository.existsByEmailIgnoreCaseAndIsDeletedFalse(request.getEmail())) {
             throw new BadRequestException("Email already exists");
         }
 
@@ -60,38 +54,74 @@ public class AdminUserController {
         user.setEmail(request.getEmail());
         user.setPhone(request.getPhone());
         user.setPassword(passwordEncoder.encode(request.getPassword()));
-        user.setRole(role);
-        user.setRoleId(role.getId());
+        user.setRoleId(role.getId()); // ✅ only this needed
         user.setTenantId(request.getTenantId());
         user.setLang(request.getLang());
 
         user.setDob(request.getDob());
         user.setGender(request.getGender());
-        userRepository.save(user);
+
+        // ✅ Save FIRST
+        user = userRepository.save(user);
+
         String department = "";
 
         if (request.getDepartmentId() != null) {
 
             Department dept = departmentRepository.findById(request.getDepartmentId())
+                    .filter(d -> !d.isDeleted())
                     .orElseThrow(() -> new ResourceNotFoundException("Department not found"));
 
             UserDepartment mapping = new UserDepartment();
             mapping.setUserId(user.getId());
             mapping.setDepartmentId(dept.getId());
-            department = dept.getName();
+
             userDepartmentRepository.save(mapping);
+
+            department = dept.getName();
         }
+
         user.setDepartmentName(department);
         userRepository.save(user);
 
-
         UserResponse response = new UserResponse(user);
 
-        ApiResponse<UserResponse> apiResponse =
-                new ApiResponse<>(true, "User created successfully", response);
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ApiResponse.<UserResponse>builder()
+                        .success(true)
+                        .message("User created successfully")
+                        .data(response)
+                        .status(201)
+                        .timestamp(Instant.now())
+                        .build());
+    }
 
-        return ResponseEntity
-                .status(HttpStatus.CREATED)
-                .body(apiResponse);
+    // ---------------- DELETE USER ----------------
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN')")
+    @DeleteMapping("/{id}")
+    public ResponseEntity<ApiResponse<Void>> deleteUser(@PathVariable Long id) {
+
+        User user = userRepository.findById(id)
+                .filter(u -> !u.isDeleted())
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+
+        user.setDeleted(true);
+        user.setActiveSessionId(null);
+        user.setActiveDeviceId(null);
+
+        userRepository.save(user);
+
+        userDepartmentRepository.deleteByUserId(user.getId());
+        UserResponse response = new UserResponse(user);
+
+        return ResponseEntity.ok(
+                ApiResponse.<Void>builder()
+                        .success(true)
+                        .message("User deleted successfully. Seat released.")
+                        .data(null)
+                        .status(200)
+                        .timestamp(Instant.now())
+                        .build()
+        );
     }
 }

@@ -25,7 +25,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     //boolean deleteUserByEmail(String email);
 
-    boolean existsByEmailIgnoreCase(String email);
+    //boolean existsByEmailIgnoreCase(String email);
 
     void deleteByEmail(String email);
 
@@ -33,8 +33,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     boolean existsByPhone(String phone);
 
-    Optional<User> findByUsernameIgnoreCase(String username);
-    Optional<User> findByEmailIgnoreCase(String email);
+    Optional<User> findByUsernameIgnoreCaseAndIsDeletedFalse(String username);
+    Optional<User> findByEmailIgnoreCaseAndIsDeletedFalse(String email);
     
     @UsePublicSchema
     Optional<User> findByUserKey(UUID key);
@@ -64,4 +64,8 @@ LEFT JOIN UserDepartment ud ON ud.userId = u.id
 LEFT JOIN Department d ON d.id = ud.departmentId
 """)
     Page<UserSearchProjection> searchUsers(Pageable pageable);
+
+    long countByIsDeletedFalse();
+
+    boolean existsByEmailIgnoreCaseAndIsDeletedFalse(String email);
 }

@@ -1,6 +1,7 @@
 package com.algomeet.userservice.license;
 
 import com.algoframe.licensing.offline.model.VerifiedLicense;
+import com.algomeet.userservice.exception.LicenseException;
 import com.algomeet.userservice.dto.LicenseUsageResponse;
 import com.algomeet.userservice.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -21,16 +22,16 @@ public class LicenseSeatService {
         VerifiedLicense license = loader.getLicense();
 
         if (license == null) {
-            throw new IllegalStateException("License not loaded");
+            throw new LicenseException("License not loaded");
         }
 
         int licensedSeats = extractUserLimit(license.getFeatures());
-        long usedSeats = userRepository.count();
+        long usedSeats = userRepository.countByIsDeletedFalse();
 
         long remaining = licensedSeats - usedSeats;
 
         if (requestedSeats > remaining) {
-            throw new IllegalStateException(
+            throw new LicenseException(
                     "Insufficient licensed seats. Requested=" + requestedSeats +
                             ", Available=" + remaining +
                             ", Licensed=" + licensedSeats +
@@ -45,15 +46,14 @@ public class LicenseSeatService {
         VerifiedLicense license = loader.getLicense();
 
         if (license == null) {
-            throw new IllegalStateException("License not loaded");
+            throw new LicenseException("License not loaded");
         }
 
         int licensedSeats = extractUserLimit(license.getFeatures());
-
-        long usedSeats = userRepository.count();
+        long usedSeats = userRepository.countByIsDeletedFalse();
 
         if (usedSeats >= licensedSeats) {
-            throw new IllegalStateException(
+            throw new LicenseException(
                     "Seat limit exceeded. Licensed=" + licensedSeats +
                             ", Used=" + usedSeats
             );
@@ -89,7 +89,7 @@ public class LicenseSeatService {
         }
 
         int licensedSeats = extractUserLimit(license.getFeatures());
-        long usedSeats = userRepository.count();
+        long usedSeats = userRepository.countByIsDeletedFalse();
 
         return LicenseUsageResponse.builder()
                 .product(license.getProduct())

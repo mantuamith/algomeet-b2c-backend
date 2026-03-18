@@ -38,7 +38,7 @@ public class UserController {
     @PostMapping
     public ResponseEntity<?> createUser(@RequestBody UserRequest request) {
 
-        boolean emailTaken    = userRepository.existsByEmailIgnoreCase(request.getEmail());
+        boolean emailTaken    = userRepository.existsByEmailIgnoreCaseAndIsDeletedFalse(request.getEmail());
         boolean usernameTaken = userRepository.existsByUsernameIgnoreCase(request.getUsername());
 
         if (emailTaken && usernameTaken) {
@@ -132,18 +132,18 @@ public class UserController {
         // Try most likely first, then fall through
         // 1) email?
         if (q.indexOf('@') > 0) {
-            var byEmail = userRepository.findByEmailIgnoreCase(q);
+            var byEmail = userRepository.findByEmailIgnoreCaseAndIsDeletedFalse(q);
             if (byEmail.isPresent())
                 return byEmail;
         }
 
         // 2) username (your “userId” string)
-        var byUsername = userRepository.findByUsernameIgnoreCase(q);
+        var byUsername = userRepository.findByUsernameIgnoreCaseAndIsDeletedFalse(q);
         if (byUsername.isPresent()) return byUsername;
 
         // 3) last chance: if not email but they typed an email-looking value missing case
         if (q.indexOf('@') > 0) {
-            return userRepository.findByEmailIgnoreCase(q);
+            return userRepository.findByEmailIgnoreCaseAndIsDeletedFalse(q);
         }
 
         // 4) UUID (user_key column)?
@@ -270,7 +270,7 @@ public class UserController {
     @DeleteMapping("/email/{email}")
     @Transactional
     public ResponseEntity<?> deleteUserByEmail(@PathVariable String email) {
-        if (!userRepository.existsByEmailIgnoreCase(email))
+        if (!userRepository.existsByEmailIgnoreCaseAndIsDeletedFalse(email))
             return ResponseEntity.status(404).body(Map.of("error", "User not found"));
 
         userRepository.deleteByEmail(email);

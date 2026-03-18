@@ -48,7 +48,7 @@ public class AdminBulkUserController {
 
     @PostMapping("/bulk-upload")
     @PreAuthorize("hasRole('SUPER_ADMIN')")
-    public ResponseEntity<?> bulkUploadUsers(
+    public ResponseEntity<ApiResponse<BulkUploadResult>> bulkUploadUsers(
             @RequestParam("file") MultipartFile file) throws Exception {
 
         if (file.isEmpty()) {
@@ -57,6 +57,25 @@ public class AdminBulkUserController {
 
         BulkUploadResult result = userBulkUploadService.process(file);
 
-        return ResponseEntity.ok(result);
+        // ✅ Decide message based on result
+        String message;
+
+        if (result.getCreatedUsers() == 0) {
+            message = "Bulk upload failed";
+        } else if (result.getFailedUsers() > 0) {
+            message = "Bulk upload partially successful";
+        } else {
+            message = "Bulk upload successful";
+        }
+
+        ApiResponse<BulkUploadResult> response = ApiResponse.<BulkUploadResult>builder()
+                .success(result.getFailedUsers() == 0)
+                .message(message)
+                .data(result)
+                .status(200)
+                .timestamp(java.time.Instant.now())
+                .build();
+
+        return ResponseEntity.ok(response);
     }
 }

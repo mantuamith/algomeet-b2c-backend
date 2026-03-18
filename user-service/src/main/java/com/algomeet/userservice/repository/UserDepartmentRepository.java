@@ -13,4 +13,5 @@ public interface UserDepartmentRepository extends JpaRepository<UserDepartment, 
 
     void deleteAllByUserId(Long userId);
 
+    void deleteByUserId(Long id);
 }
