@@ -2,6 +2,7 @@ package com.algomeet.userservice.controller.admin;
 
 import com.algomeet.userservice.dto.ApiResponse;
 import com.algomeet.userservice.dto.DepartmentResponse;
+import com.algomeet.userservice.exception.BadRequestException;
 import com.algomeet.userservice.exception.ResourceNotFoundException;
 import com.algomeet.userservice.model.Department;
 import com.algomeet.userservice.repository.DepartmentRepository;
@@ -27,7 +28,14 @@ public class AdminDepartmentController {
     @PostMapping
     public ResponseEntity<ApiResponse<DepartmentResponse>> create(@RequestBody Department dept) {
 
+        String normalizedName = dept.getName().trim();
+
+        if (departmentRepository.existsByNameIgnoreCaseAndIsDeletedFalse(normalizedName)) {
+            throw new BadRequestException("Department already exists: " + normalizedName);
+        }
+
         dept.setId(null);
+        dept.setName(normalizedName);
         dept.setDeleted(false);
         dept.setStatus("ACTIVE");
 
@@ -74,10 +82,20 @@ public class AdminDepartmentController {
     ) {
 
         Department dept = departmentRepository.findById(id)
-                .filter(d -> !d.isDeleted()) // ✅ avoid updating deleted
+                .filter(d -> !d.isDeleted())
                 .orElseThrow(() -> new ResourceNotFoundException("Department not found"));
 
-        dept.setName(req.getName());
+        String newName = req.getName().trim();
+
+        // 🔥 Prevent duplicate rename
+        boolean exists = departmentRepository
+                .existsByNameIgnoreCaseAndIsDeletedFalse(newName);
+
+        if (exists && !dept.getName().equalsIgnoreCase(newName)) {
+            throw new BadRequestException("Department already exists: " + newName);
+        }
+
+        dept.setName(newName);
         dept.setDescription(req.getDescription());
 
         Department updated = departmentRepository.save(dept);

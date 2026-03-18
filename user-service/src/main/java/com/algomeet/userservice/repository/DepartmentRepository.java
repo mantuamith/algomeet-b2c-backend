@@ -11,4 +11,6 @@ public interface DepartmentRepository extends JpaRepository<Department, Long> {
     List<Department> findByIsDeletedFalse();
 
     Optional<Department> findByNameAndIsDeletedFalse(String name);
+
+    boolean existsByNameIgnoreCaseAndIsDeletedFalse(String name);
 }
