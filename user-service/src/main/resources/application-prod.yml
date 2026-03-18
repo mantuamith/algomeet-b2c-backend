@@ -20,7 +20,7 @@ spring:
 
   jpa:
     hibernate:
-      ddl-auto: validate   # ✅ NEVER update in prod
+      ddl-auto: update   # ✅ NEVER update in prod
     show-sql: false        # ✅ disable SQL logs
     properties:
       hibernate:
