@@ -124,6 +124,18 @@ public class UserController {
         }
     }
 
+    @PutMapping("/{id}/password")
+    public ResponseEntity<Void> updatePassword(
+            @PathVariable Long id,
+            @RequestParam("passwordHash") String passwordHash) {
+
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("User not found"));
+        user.setPassword(passwordHash); // already BCrypted by auth-service
+        userRepository.save(user);
+        return ResponseEntity.ok().build();
+    }
+
     @GetMapping("/lookup/exact")
     public Optional<User> exact(@RequestParam("q") String qRaw) {
         final String q = qRaw == null ? "" : qRaw.trim();
