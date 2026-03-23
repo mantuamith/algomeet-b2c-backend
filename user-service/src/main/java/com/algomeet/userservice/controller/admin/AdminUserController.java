@@ -5,6 +5,7 @@ import com.algomeet.userservice.dto.UserRequest;
 import com.algomeet.userservice.dto.UserResponse;
 import com.algomeet.userservice.exception.BadRequestException;
 import com.algomeet.userservice.exception.ResourceNotFoundException;
+import com.algomeet.userservice.license.LicenseManagementService;
 import com.algomeet.userservice.license.LicenseSeatService;
 import com.algomeet.userservice.license.licensegaurd.LicenseGuard;
 import com.algomeet.userservice.model.*;
@@ -14,7 +15,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -31,6 +34,26 @@ public class AdminUserController {
     private final PasswordEncoder passwordEncoder;
     private final LicenseGuard licenseGuard;
     private final LicenseSeatService licenseSeatService;
+    private final LicenseManagementService licenseService;
+
+
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
+    @PostMapping("/license/upload")
+    public ResponseEntity<ApiResponse<String>> uploadLicense(
+            @RequestParam MultipartFile file) throws Exception {
+
+        String result = licenseService.uploadAndValidate(file);
+
+        return ResponseEntity.ok(
+                ApiResponse.<String>builder()
+                        .success(true)
+                        .message("License uploaded successfully")
+                        .data(result)
+                        .status(200)
+                        .timestamp(Instant.now())
+                        .build()
+        );
+    }
 
     // ---------------- CREATE USER ----------------
     @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN')")
@@ -99,6 +122,7 @@ public class AdminUserController {
     // ---------------- DELETE USER ----------------
     @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN')")
     @DeleteMapping("/{id}")
+    @Transactional
     public ResponseEntity<ApiResponse<Void>> deleteUser(@PathVariable Long id) {
 
         User user = userRepository.findById(id)

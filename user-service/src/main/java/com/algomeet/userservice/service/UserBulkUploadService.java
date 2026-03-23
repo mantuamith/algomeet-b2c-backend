@@ -1,7 +1,9 @@
 package com.algomeet.userservice.service;
 
 import com.algomeet.userservice.dto.BulkUploadResult;
+import com.algomeet.userservice.exception.BulkUploadException;
 import com.algomeet.userservice.license.LicenseSeatService;
+import com.algomeet.userservice.license.licensegaurd.LicenseGuard;
 import com.algomeet.userservice.model.Department;
 import com.algomeet.userservice.model.Role;
 import com.algomeet.userservice.model.User;
@@ -34,9 +36,10 @@ public class UserBulkUploadService {
     private final PasswordEncoder passwordEncoder;
     private final LicenseSeatService licenseSeatService;
     private final UserDepartmentRepository userDepartmentRepository;
+    private final LicenseGuard licenseGuard;
 
     public BulkUploadResult process(MultipartFile file) throws Exception {
-
+        licenseGuard.assertLicenseActive();
         int created = 0;
         int failed = 0;
 
@@ -67,14 +70,14 @@ public class UserBulkUploadService {
                 String departmentName = record.get("department");
 
                 if (userRepository.existsByEmailIgnoreCaseAndIsDeletedFalse(email)) {
-                    throw new RuntimeException("Email already exists: " + email);
+                    throw new BulkUploadException("Email already exists: " + email);
                 }
 
                 roleRepository.findByName(roleName)
-                        .orElseThrow(() -> new RuntimeException("Invalid role: " + roleName));
+                        .orElseThrow(() -> new BulkUploadException("Invalid role: " + roleName));
 
                 departmentRepository.findByNameAndIsDeletedFalse(departmentName)
-                        .orElseThrow(() -> new RuntimeException("Invalid department: " + departmentName));
+                        .orElseThrow(() -> new BulkUploadException("Invalid department: " + departmentName));
 
                 validRecords.add(record);
 
@@ -112,7 +115,7 @@ public class UserBulkUploadService {
 
             if (i >= allowedToCreate) {
                 failed++;
-                errors.add("Row " + record.getRecordNumber() + " : Seat limit exceeded");
+                errors.add("Row " + record.getRecordNumber() + " : " + buildErrorMessage(new Exception("Seat limit reached")));
                 continue;
             }
 
@@ -124,11 +127,11 @@ public class UserBulkUploadService {
                 String departmentName = record.get("department");
 
                 Role role = roleRepository.findByName(roleName)
-                        .orElseThrow(() -> new RuntimeException("Invalid role: " + roleName));
+                        .orElseThrow(() -> new BulkUploadException("Invalid role: " + roleName));
 
                 Department department = departmentRepository
                         .findByNameAndIsDeletedFalse(departmentName)
-                        .orElseThrow(() -> new RuntimeException("Invalid department: " + departmentName));
+                        .orElseThrow(() -> new BulkUploadException("Invalid department: " + departmentName));
 
                 User user = new User();
 
@@ -157,7 +160,7 @@ public class UserBulkUploadService {
 
             } catch (Exception ex) {
                 failed++;
-                errors.add("Row " + record.getRecordNumber() + " : " + ex.getMessage());
+                errors.add("Row " + record.getRecordNumber() + " : " + buildErrorMessage(ex));
             }
         }
 
@@ -170,5 +173,43 @@ public class UserBulkUploadService {
                 .failedUsers(failed)
                 .errors(errors)
                 .build();
+    }
+
+    private String buildErrorMessage(Exception ex) {
+
+        Throwable root = getRootCause(ex);
+
+        // 🔹 Duplicate Email (DB constraint)
+        if (root instanceof org.hibernate.exception.ConstraintViolationException
+                || root instanceof org.springframework.dao.DataIntegrityViolationException) {
+
+            String msg = root.getMessage();
+
+            if (msg != null && msg.toLowerCase().contains("email")) {
+                return "Email already exists";
+            }
+
+            return "Duplicate or invalid data (constraint violation)";
+        }
+
+        // 🔹 Invalid enum / bad value
+        if (root instanceof IllegalArgumentException) {
+            return "Invalid value provided";
+        }
+
+        // 🔹 Custom runtime errors (your validations)
+        if (ex instanceof BulkUploadException) {
+            return ex.getMessage(); // already meaningful
+        }
+
+        return "Unexpected error occurred";
+    }
+
+    private Throwable getRootCause(Throwable throwable) {
+        Throwable cause = throwable;
+        while (cause.getCause() != null && cause.getCause() != cause) {
+            cause = cause.getCause();
+        }
+        return cause;
     }
 }

@@ -51,6 +51,10 @@ server:
 # ALGOMEET CONFIG
 # ===============================
 algomeet:
+  branding:
+    storage-path: ${BRANDING_STORAGE_PATH:/data/algomeet/branding}
+    logo-file-name: ${BRANDING_LOGO_FILE:logo.png}
+    public-url: ${BRANDING_PUBLIC_URL:/public/branding}
   onboarding:
     default-password: ${ALGOMEET_ONBOARDING_DEFAULT_PASSWORD}
 

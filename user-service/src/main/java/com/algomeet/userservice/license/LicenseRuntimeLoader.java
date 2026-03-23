@@ -5,6 +5,8 @@ import com.algoframe.licensing.offline.model.VerifiedLicense;
 import com.algoframe.licensing.offline.verify.LicenseVerifier;
 import com.algomeet.userservice.config.LicenseProperties;
 import com.algomeet.userservice.exception.LicenseException;
+import com.algomeet.userservice.license.licensegaurd.LicenseGuard;
+import com.algomeet.userservice.repository.UserRepository;
 import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.EnableScheduling;
@@ -13,26 +15,31 @@ import org.springframework.stereotype.Component;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Set;
 
-@Slf4j
 @Component
 @EnableScheduling
+@Slf4j
 public class LicenseRuntimeLoader {
 
     private final PublicKeyProvider keyProvider;
     private final LicenseProperties properties;
+    private final LicenseComplianceState complianceState;
+    private final UserRepository userRepository;
 
     private volatile VerifiedLicense verifiedLicense;
-
-    // ✅ Track file modification
     private volatile long lastModified = 0;
 
     public LicenseRuntimeLoader(
             PublicKeyProvider keyProvider,
-            LicenseProperties properties
+            LicenseProperties properties,
+            LicenseComplianceState complianceState,
+            UserRepository userRepository
     ) {
         this.keyProvider = keyProvider;
         this.properties = properties;
+        this.complianceState = complianceState;
+        this.userRepository = userRepository;
     }
 
     // ---------------- INIT ----------------
@@ -58,7 +65,6 @@ public class LicenseRuntimeLoader {
         try {
             Path path = Path.of(properties.getLicenseFilePath());
 
-            // ✅ Check last modified
             long currentModified = Files.getLastModifiedTime(path).toMillis();
 
             if (currentModified == lastModified) {
@@ -78,9 +84,12 @@ public class LicenseRuntimeLoader {
                 throw new LicenseException("License expired");
             }
 
-            // ✅ Update cache only if valid
+            // ✅ Update license
             this.verifiedLicense = newLicense;
             this.lastModified = currentModified;
+
+            // ✅ Validate AFTER loading
+            validateSeatCompliance(newLicense);
 
             log.info("License reloaded successfully. Plan={}, Expires={}",
                     newLicense.getPlan(),
@@ -92,13 +101,48 @@ public class LicenseRuntimeLoader {
 
             log.error("License reload failed", e);
 
-            // ❗ If no license loaded at all → fail hard
             if (this.verifiedLicense == null) {
                 throw new LicenseException("License not available at startup");
             }
-
-            // ✅ Otherwise continue using old license
         }
+    }
+
+    // ---------------- COMPLIANCE ----------------
+    private void validateSeatCompliance(VerifiedLicense license) {
+
+        int licensedSeats = extractUserLimit(license.getFeatures());
+        long usedSeats = userRepository.countByIsDeletedFalse();
+
+        if (usedSeats > licensedSeats) {
+
+            long excess = usedSeats - licensedSeats;
+
+            log.error("🚨 LICENSE VIOLATION: {} users over limit", excess);
+
+            complianceState.setOverLimit(true);
+            complianceState.setExcessUsers(excess);
+
+        } else {
+            complianceState.setOverLimit(false);
+            complianceState.setExcessUsers(0);
+        }
+    }
+
+    // ---------------- UTIL ----------------
+    public int extractUserLimit(Set<String> features) {
+
+        if (features == null || features.isEmpty()) {
+            throw new IllegalStateException("License has no features defined");
+        }
+
+        return features.stream()
+                .filter(f -> f.startsWith("USER_LIMIT_"))
+                .findFirst()
+                .map(f -> f.substring("USER_LIMIT_".length()))
+                .map(Integer::parseInt)
+                .orElseThrow(() ->
+                        new IllegalStateException("USER_LIMIT feature missing")
+                );
     }
 
     // ---------------- GET ----------------

@@ -2,10 +2,9 @@ package com.algomeet.userservice.exception;
 
 import com.algomeet.userservice.dto.ApiResponse;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import java.time.Instant;
 
 @Slf4j
 @RestControllerAdvice
@@ -15,21 +14,43 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(ResourceNotFoundException.class)
     public ResponseEntity<ApiResponse<Void>> handleNotFound(ResourceNotFoundException ex) {
 
-        return buildResponse(404, ex.getMessage());
+        return build(HttpStatus.NOT_FOUND, ex.getMessage());
     }
 
     // ---------------- BAD REQUEST ----------------
     @ExceptionHandler(BadRequestException.class)
     public ResponseEntity<ApiResponse<Void>> handleBadRequest(BadRequestException ex) {
 
-        return buildResponse(400, ex.getMessage());
+        return build(HttpStatus.BAD_REQUEST, ex.getMessage());
     }
 
     // ---------------- LICENSE ----------------
     @ExceptionHandler(LicenseException.class)
     public ResponseEntity<ApiResponse<Void>> handleLicense(LicenseException ex) {
 
-        return buildResponse(402, ex.getMessage());
+        return build(HttpStatus.PAYMENT_REQUIRED, ex.getMessage());
+    }
+
+    // ---------------- VALIDATION ----------------
+    @ExceptionHandler(org.springframework.web.bind.MethodArgumentNotValidException.class)
+    public ResponseEntity<ApiResponse<Void>> handleValidationException(
+            org.springframework.web.bind.MethodArgumentNotValidException ex) {
+
+        String message = ex.getBindingResult()
+                .getFieldErrors()
+                .stream()
+                .findFirst()
+                .map(err -> err.getField() + " : " + err.getDefaultMessage())
+                .orElse("Validation error");
+
+        return build(HttpStatus.BAD_REQUEST, message);
+    }
+
+    // ---------------- UNAUTHORIZED ----------------
+    @ExceptionHandler(org.springframework.security.access.AccessDeniedException.class)
+    public ResponseEntity<ApiResponse<Void>> handleAccessDenied(Exception ex) {
+
+        return build(HttpStatus.FORBIDDEN, "Access denied");
     }
 
     // ---------------- GENERIC ----------------
@@ -38,20 +59,13 @@ public class GlobalExceptionHandler {
 
         log.error("Unhandled exception", ex);
 
-        return buildResponse(500, "Internal server error");
+        return build(HttpStatus.INTERNAL_SERVER_ERROR, "Internal server error");
     }
 
     // ---------------- COMMON BUILDER ----------------
-    private ResponseEntity<ApiResponse<Void>> buildResponse(int status, String message) {
+    private ResponseEntity<ApiResponse<Void>> build(HttpStatus status, String message) {
 
-        ApiResponse<Void> response = ApiResponse.<Void>builder()
-                .success(false)
-                .message(message)
-                .data(null)
-                .status(status)
-                .timestamp(Instant.now())
-                .build();
-
-        return ResponseEntity.status(status).body(response);
+        return ResponseEntity.status(status)
+                .body(ApiResponse.failure(message, status.value()));
     }
 }

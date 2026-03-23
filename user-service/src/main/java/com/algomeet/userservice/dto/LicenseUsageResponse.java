@@ -8,7 +8,6 @@ import java.time.Instant;
 @Data
 @Builder
 public class LicenseUsageResponse {
-
     private String product;
     private String plan;
 
@@ -18,4 +17,19 @@ public class LicenseUsageResponse {
 
     private Instant expiresAt;
     private boolean expired;
+
+    private boolean whiteLabelEnabled;
+
+    // ORG
+    private String organizationName;
+    private String domainName;
+    private String supportEmail;
+    private String logoUrl;
+
+    // FLAGS
+    private boolean brandingConfigured;
+    private boolean forceSetup;
+
+    private boolean mobileAllowed;
+    private String mobileReason;
 }

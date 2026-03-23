@@ -46,6 +46,7 @@ public class SecurityConfig {
 
                         // Auth service may call these
                         .requestMatchers("/auth/**").permitAll()
+                        .requestMatchers("/api/public/**").permitAll()
 
                         // Admin APIs require JWT
                         .requestMatchers("/api/admin/**").authenticated()
