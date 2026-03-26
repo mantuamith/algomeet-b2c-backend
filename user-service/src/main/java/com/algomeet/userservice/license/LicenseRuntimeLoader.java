@@ -42,11 +42,11 @@ public class LicenseRuntimeLoader {
         this.userRepository = userRepository;
     }
 
-    // ---------------- INIT ----------------
-    @PostConstruct
-    public void load() {
-        reload();
-    }
+//    // ---------------- INIT ----------------
+//    @PostConstruct
+//    public void load() {
+//        reload();
+//    }
 
     // ---------------- AUTO REFRESH ----------------
     @Scheduled(fixedDelayString = "${license.refresh.ms:86400000}")
