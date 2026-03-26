@@ -1,45 +1,90 @@
 package com.algomeet.authservice.dto;
 
-
 import com.algomeet.authservice.enums.ResponseCode;
-import lombok.AllArgsConstructor;
-import lombok.Data;
+import lombok.*;
+
+import java.time.Instant;
 
 @Data
 @AllArgsConstructor
+@NoArgsConstructor
+@Builder
 public class AuthResponse {
+
+    // ✅ Standard fields
+    private boolean success;
     private String code;
     private String message;
+
+    // ✅ Auth-specific
     private UserResponse user;
     private String accessToken;
     private String refreshToken;
 
-    public AuthResponse(String code, String defaultMessage, UserResponse user) {
-        this.code = code;
-        this.message = defaultMessage;
-        this.user = user;
-        this.accessToken = null;
-        this.refreshToken = null;
+    // ✅ FUTURE: Plan awareness (important for your next step)
+    private String planCode;
+
+    // ✅ Metadata
+    private int status;
+    private Instant timestamp;
+
+    // ===============================
+    // ✅ SUCCESS (WITH TOKENS)
+    // ===============================
+    public static AuthResponse success(ResponseCode code,
+                                       UserResponse user,
+                                       String accessToken,
+                                       String refreshToken) {
+
+        return AuthResponse.builder()
+                .success(true)
+                .code(code.getCode())
+                .message(code.getMessage())
+                .user(user)
+                .accessToken(accessToken)
+                .refreshToken(refreshToken)
+                .status(code.getHttpStatus())
+                .timestamp(Instant.now())
+                .build();
     }
 
-    public AuthResponse() {
-
+    // ===============================
+    // ✅ SUCCESS (NO TOKENS)
+    // ===============================
+    public static AuthResponse success(ResponseCode code, UserResponse user) {
+        return AuthResponse.builder()
+                .success(true)
+                .code(code.getCode())
+                .message(code.getMessage())
+                .user(user)
+                .status(code.getHttpStatus())
+                .timestamp(Instant.now())
+                .build();
     }
 
-
-    public static AuthResponse from(ResponseCode responseCode, UserResponse user) {
-        return new AuthResponse(responseCode.getCode(), responseCode.getDefaultMessage(), user);
+    // ===============================
+    // ❌ FAILURE
+    // ===============================
+    public static AuthResponse failure(ResponseCode code) {
+        return AuthResponse.builder()
+                .success(false)
+                .code(code.getCode())
+                .message(code.getMessage())
+                .status(code.getHttpStatus())
+                .timestamp(Instant.now())
+                .build();
     }
 
-    public static AuthResponse from(ResponseCode responseCode, UserResponse user, String accessToken, String refreshToken) {
-        return new AuthResponse(
-                responseCode.getCode(),
-                responseCode.getDefaultMessage(),
-                user,
-                accessToken,
-                refreshToken
-        );
+    // ===============================
+    // ❌ FAILURE (CUSTOM)
+    // ===============================
+    public static AuthResponse failure(String code, String message, int status) {
+        return AuthResponse.builder()
+                .success(false)
+                .code(code)
+                .message(message)
+                .status(status)
+                .timestamp(Instant.now())
+                .build();
     }
-
-
 }

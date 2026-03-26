@@ -55,7 +55,7 @@ public class AuthService {
                         ResponseCode.AUTH_LICENSE_VALIDATION_FAILED;
             };
 
-            return AuthResponse.from(code, user, null, null);
+            return AuthResponse.failure(code);
         }
         // 1) Start/rotate server-side session to get sid
         //    (POST /internal/users/{id}/session?deviceId=...)
@@ -82,14 +82,18 @@ public class AuthService {
         // 4) Persist refresh token ↔ user binding
         refreshTokenStore.save(refreshToken, user.getEmail());
 
-        return AuthResponse.from(ResponseCode.AUTH_LOGIN_SUCCESS, user, accessToken, refreshToken);
+        return AuthResponse.success(
+                ResponseCode.AUTH_LOGIN_SUCCESS,
+                user,
+                accessToken,
+                refreshToken);
     }
 
     public AuthResponse validatePassword(String email, String rawPassword) {
         // 0) Basic sanity
         if (email == null || rawPassword == null || email.isBlank() || rawPassword.isBlank()) {
             log.warn("LOGIN: invalid request (blank email/password)");
-            return AuthResponse.from(ResponseCode.AUTH_INVALID_CREDENTIALS, null, null, null);
+            return AuthResponse.failure(ResponseCode.AUTH_INVALID_CREDENTIALS);
         }
 
         try {
@@ -101,22 +105,22 @@ public class AuthService {
 
                 user = userClient.getUserByLogin(key);
                 if (user == null || user.getPassword() == null) {
-                    return AuthResponse.from(ResponseCode.AUTH_INVALID_CREDENTIALS, null, null, null);
+                    return AuthResponse.failure(ResponseCode.AUTH_INVALID_CREDENTIALS);
                 }
             } catch (feign.FeignException.NotFound nf) {
                 log.warn("LOGIN: user not found email={}", maskEmail(email));
-                return AuthResponse.from(ResponseCode.AUTH_INVALID_CREDENTIALS, null, null, null);
+                return AuthResponse.failure(ResponseCode.AUTH_INVALID_CREDENTIALS);
             }
 
             // 2) Verify password
             if (!passwordEncoder.matches(rawPassword, user.getPassword())) {
                 log.warn("LOGIN: bad credentials email={}", maskEmail(email));
-                return AuthResponse.from(ResponseCode.AUTH_INVALID_CREDENTIALS, null, null, null);
+                return AuthResponse.failure(ResponseCode.AUTH_INVALID_CREDENTIALS);
             }
 
             if (Boolean.TRUE.equals(user.getPasswordResetRequired())) {
 
-                return AuthResponse.from(
+                return AuthResponse.success(
                         ResponseCode.AUTH_PASSWORD_RESET_REQUIRED,
                         user,
                         null,
@@ -125,18 +129,18 @@ public class AuthService {
             }
 
 
-            return AuthResponse.from(ResponseCode.AUTH_LOGIN_SUCCESS, user, null, null);
+            return AuthResponse.success(ResponseCode.AUTH_LOGIN_SUCCESS, user, null, null);
 
 
         } catch (feign.FeignException fe) {
             // External call failed (4xx/5xx). Don’t leak details to client.
             log.error("LOGIN: upstream error for email={}, status={}, msg={}",
                     maskEmail(email), fe.status(), safeMsg(fe));
-            return AuthResponse.from(ResponseCode.AUTH_LOGIN_FAILED, null, null, null);
+            return AuthResponse.failure(ResponseCode.AUTH_LOGIN_FAILED);
 
         } catch (Exception e) {
             log.error("LOGIN: unexpected error email={}, err={}", maskEmail(email), e.toString());
-            return AuthResponse.from(ResponseCode.AUTH_LOGIN_FAILED, null, null, null);
+            return AuthResponse.failure(ResponseCode.AUTH_LOGIN_FAILED);
 
         }
     }
@@ -172,44 +176,44 @@ public class AuthService {
 
         // 1) structural checks
         if (!jwtUtil.isTokenValid(refreshToken) || !jwtUtil.isRefreshToken(refreshToken)) {
-            return AuthResponse.from(ResponseCode.AUTH_INVALID_REFRESH_TOKEN, null);
+            return AuthResponse.failure(ResponseCode.AUTH_INVALID_REFRESH_TOKEN);
         }
 
         // 2) pull identity
         String email = jwtUtil.extractEmail(refreshToken);
         String sidFromRt = jwtUtil.extractSid(refreshToken);
         if (email == null || sidFromRt == null) {
-            return AuthResponse.from(ResponseCode.AUTH_INVALID_REFRESH_TOKEN,null);
+            return AuthResponse.failure(ResponseCode.AUTH_INVALID_REFRESH_TOKEN);
         }
 
         // 3) load user
         UserResponse user = userClient.getUserByLogin(email);
         if (user == null) {
-            return AuthResponse.from(ResponseCode.AUTH_LOGIN_FAILED, null);
+            return AuthResponse.failure(ResponseCode.AUTH_LOGIN_FAILED);
         }
         var validation = userClient.validateLogin(user.getId());
 
         if (!validation.isAllowed()) {
-            return AuthResponse.from(ResponseCode.AUTH_LOGIN_BLOCKED, user);
+            return AuthResponse.failure(ResponseCode.AUTH_LOGIN_BLOCKED);
         }
 
         // 4) compare with server-authoritative SID
         String currentSid = sidCache.getCurrentSid(email); // your existing cache
         if (currentSid == null || !currentSid.equals(sidFromRt)) {
             // either revoked or another login rotated SID
-            return AuthResponse.from(ResponseCode.AUTH_SESSION_REVOKED, user);
+            return AuthResponse.failure(ResponseCode.AUTH_SESSION_REVOKED);
         }
-        Map<String, String> planResponse =
-                subscriptionClient.getUserPlan(user.getId());
+        //Map<String, String> planResponse =
+                //subscriptionClient.getUserPlan(user.getId());
 
-        String latestPlan = planResponse.getOrDefault("planCode", "FREE");
+        //String latestPlan = planResponse.getOrDefault("planCode", "FREE");
 
         // 5) issue new ACCESS token with SAME sid; optionally extend/rotate refresh here
-        String newAccess = jwtUtil.generateToken(user, currentSid, latestPlan);
+        String newAccess = jwtUtil.generateToken(user, currentSid);
         // You can choose to reuse the same RT (until it nears expiry) or rotate it every time:
         String newRefresh = jwtUtil.generateRefreshToken(user, currentSid);
 
-        return AuthResponse.from(ResponseCode.AUTH_REFRESH_SUCCESS, user, newAccess, newRefresh);
+        return AuthResponse.success(ResponseCode.AUTH_REFRESH_SUCCESS, user, newAccess, newRefresh);
     }
 
     public void updatePassword(Long userId, String rawPassword) {

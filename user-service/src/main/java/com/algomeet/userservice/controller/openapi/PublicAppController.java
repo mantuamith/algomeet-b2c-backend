@@ -1,5 +1,6 @@
 package com.algomeet.userservice.controller.openapi;
 
+import com.algomeet.userservice.enums.ResponseCode;
 import org.springframework.web.bind.annotation.RestController;
 
 
@@ -27,7 +28,7 @@ public class PublicAppController {
     @GetMapping("/bootstrap")
     public ResponseEntity<ApiResponse<LicenseUsageResponse>> bootstrap() {
         return ResponseEntity.ok(
-                ApiResponse.success("App bootstrap config", licenseSeatService.getUsage())
+                ApiResponse.success(ResponseCode.APP_BOOTSTRAP_SUCCESS, licenseSeatService.getUsage())
         );
     }
 }

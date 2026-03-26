@@ -15,5 +15,7 @@ public class OrganizationSettings {
     private String name;
     private String domain;
     private String supportEmail;
+    private String supportPhone;
+    private String brandName;
     private String logoUrl;
 }

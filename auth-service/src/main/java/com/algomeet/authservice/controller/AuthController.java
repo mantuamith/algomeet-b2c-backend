@@ -59,150 +59,202 @@ public class AuthController implements AuthControllerDoc{
 
     // ----------------- Token Refresh ------------------
     @PostMapping("/refresh")
-    public ResponseEntity<?> refresh(@RequestBody RefreshTokenRequest request) {
+    public ResponseEntity<AuthResponse> refresh(
+            @RequestBody RefreshTokenRequest request
+    ) {
         // DO NOT LOG refresh token
         log.info("REFRESH: attempt");
+
         try {
-            AuthResponse response = authService.refreshAccessToken(request.getRefreshToken());
-            if (ResponseCode.AUTH_INVALID_REFRESH_TOKEN.getCode().equals(response.getCode())) {
+            AuthResponse response =
+                    authService.refreshAccessToken(request.getRefreshToken());
+
+            if (ResponseCode.AUTH_INVALID_REFRESH_TOKEN.getCode()
+                    .equals(response.getCode())) {
+
                 log.warn("REFRESH: invalid refresh token");
-                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(response);
+
+                return ResponseEntity
+                        .status(HttpStatus.UNAUTHORIZED)
+                        .body(response); // ✅ unchanged
             }
-            log.info("REFRESH: success for userId={}", response.getUser() != null ? response.getUser().getId() : "unknown");
-            return ResponseEntity.ok(response);
+
+            log.info("REFRESH: success for userId={}",
+                    response.getUser() != null ? response.getUser().getId() : "unknown");
+
+            return ResponseEntity.ok(response); // ✅ unchanged
+
         } catch (Exception e) {
+
             log.error("REFRESH: failed error={}", e.toString(), e);
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of(
-                    "code", ResponseCode.AUTH_REFRESH_FAILED.getCode(),
-                    "message", ResponseCode.AUTH_REFRESH_FAILED.getDefaultMessage(),
-                    "error", e.getMessage()
-            ));
+
+            return ResponseEntity
+                    .status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(AuthResponse.failure(
+                            ResponseCode.AUTH_REFRESH_FAILED.getCode(),
+                            ResponseCode.AUTH_REFRESH_FAILED.getMessage(),
+                            HttpStatus.INTERNAL_SERVER_ERROR.value()
+                    ));
         }
     }
 
     @PostMapping("/password/first-reset")
-    public ResponseEntity<?> firstPasswordReset(
-            @RequestBody FirstPasswordResetRequest request) {
+    public ResponseEntity<AuthResponse> firstPasswordReset(
+            @RequestBody FirstPasswordResetRequest request
+    ) {
 
         authService.completeFirstLoginReset(request);
 
-        return ResponseEntity.ok(Map.of(
-                "code", "AUTH_PASSWORD_RESET_SUCCESS",
-                "message", "Password changed successfully. Please login again."
-        ));
+        return ResponseEntity.ok(
+                AuthResponse.success(
+                        ResponseCode.AUTH_PASSWORD_RESET_SUCCESS,
+                        null
+                )
+        );
     }
 
 
     // ----------------- Delete Account -----------------
     @DeleteMapping("/delete")
-    public ResponseEntity<?> deleteAccount(@RequestHeader("Authorization") String authHeader) {
+    public ResponseEntity<AuthResponse> deleteAccount(
+            @RequestHeader("Authorization") String authHeader
+    ) {
         // DO NOT LOG tokens
         log.info("DELETE: attempt");
+
         try {
             String token = authHeader.replace("Bearer ", "");
             authService.deleteUser(token);
+
             log.info("DELETE: success");
-            return ResponseEntity.ok(Map.of(
-                    "code", ResponseCode.AUTH_USER_DELETED.getCode(),
-                    "message", ResponseCode.AUTH_USER_DELETED.getDefaultMessage()
-            ));
+
+            return ResponseEntity.ok(
+                    AuthResponse.success(
+                            ResponseCode.AUTH_USER_DELETED,
+                            null
+                    )
+            );
+
         } catch (Exception e) {
+
             log.error("DELETE: failed error={}", e.toString(), e);
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of(
-                    "code", ResponseCode.AUTH_DELETE_FAILED.getCode(),
-                    "message", ResponseCode.AUTH_DELETE_FAILED.getDefaultMessage(),
-                    "error", e.getMessage()
-            ));
+
+            return ResponseEntity
+                    .status(HttpStatus.BAD_REQUEST)
+                    .body(AuthResponse.failure(
+                            ResponseCode.AUTH_DELETE_FAILED.getCode(),
+                            ResponseCode.AUTH_DELETE_FAILED.getMessage(),
+                            HttpStatus.BAD_REQUEST.value()
+                    ));
         }
     }
 
     // ----------------- Logout -------------------------
     @PostMapping("/logout")
-    public ResponseEntity<?> logout(@RequestBody(required = false) RefreshTokenRequest request,
-                                    @RequestHeader("Authorization") String authHeader,
-                                    @RequestHeader(value = "X-Device-Id", required = false) String deviceId) {
+    public ResponseEntity<AuthResponse> logout(
+            @RequestBody(required = false) RefreshTokenRequest request,
+            @RequestHeader("Authorization") String authHeader,
+            @RequestHeader(value = "X-Device-Id", required = false) String deviceId) {
+
         log.info("LOGOUT: attempt");
 
-        // 0) Defensive default if request is null
         final String refreshToken = (request == null) ? null : request.getRefreshToken();
 
         try {
             // 1) Extract and validate access token
             if (authHeader == null || !authHeader.startsWith("Bearer ")) {
-                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of(
-                        "code", ResponseCode.AUTH_LOGOUT_FAILED.getCode(),
-                        "message", "Missing or invalid Authorization header"
-                ));
+                return ResponseEntity
+                        .status(HttpStatus.UNAUTHORIZED)
+                        .body(AuthResponse.failure(
+                                ResponseCode.AUTH_LOGOUT_FAILED.getCode(),
+                                "Missing or invalid Authorization header",
+                                HttpStatus.UNAUTHORIZED.value()
+                        ));
             }
+
             final String accessToken = authHeader.substring(7);
+
             if (!jwtUtil.isTokenValid(accessToken)) {
-                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of(
-                        "code", ResponseCode.AUTH_LOGOUT_FAILED.getCode(),
-                        "message", "Invalid access token"
-                ));
+                return ResponseEntity
+                        .status(HttpStatus.UNAUTHORIZED)
+                        .body(AuthResponse.failure(
+                                ResponseCode.AUTH_LOGOUT_FAILED.getCode(),
+                                "Invalid access token",
+                                HttpStatus.UNAUTHORIZED.value()
+                        ));
             }
 
             // 2) Pull identity + sid from token
             final String email = jwtUtil.extractEmail(accessToken);
-            final String sidFromToken = jwtUtil.extractSid(accessToken); // new method you added in Step #2
+            final String sidFromToken = jwtUtil.extractSid(accessToken);
 
-            // 3) If a refresh token is provided, ensure it belongs to the same user and revoke it
+            // 3) Validate refresh token ownership
             if (refreshToken != null && !refreshToken.isBlank()) {
                 String owner = refreshTokenStore.getEmailForToken(refreshToken);
+
                 if (owner == null || !owner.equals(email)) {
-                    log.warn("LOGOUT: refresh token mismatch storedEmail={} tokenEmail={}", mLogin(owner), mLogin(email));
-                    return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of(
-                            "code", ResponseCode.AUTH_LOGOUT_FAILED.getCode(),
-                            "message", "Refresh token does not belong to the authenticated user"
-                    ));
+                    log.warn("LOGOUT: refresh token mismatch storedEmail={} tokenEmail={}",
+                            mLogin(owner), mLogin(email));
+
+                    return ResponseEntity
+                            .status(HttpStatus.FORBIDDEN)
+                            .body(AuthResponse.failure(
+                                    ResponseCode.AUTH_LOGOUT_FAILED.getCode(),
+                                    "Refresh token does not belong to the authenticated user",
+                                    HttpStatus.FORBIDDEN.value()
+                            ));
                 }
-                refreshTokenStore.remove(refreshToken); // idempotent
+
+                refreshTokenStore.remove(refreshToken);
             }
 
-            // 4) Rotate server-side session to invalidate current access token immediately
-            //    We need userId for startSession; resolve it once (cheap via user-service)
+            // 4) Rotate session (invalidate access token)
             UserResponse user = userLookupService.findByLoginOr404(email);
 
-            // Prefer to keep the same deviceId when not provided: fall back to user's active device
             String effectiveDeviceId = (deviceId != null && !deviceId.isBlank())
                     ? deviceId
                     : user.getActiveDeviceId();
 
-            // If we have somewhere to write the new sid, rotate it.
             if (effectiveDeviceId != null) {
-                // Generate a fresh sid and push it to user-service, invalidating old tokens by mismatch
                 String newSid = java.util.UUID.randomUUID().toString();
+
                 try {
-                    // startSession can accept an explicit sid (your user-service supports &sid=)
                     userClient.startSession(user.getId(), effectiveDeviceId, newSid);
                 } catch (Exception e) {
-                    // If session rotation fails, continue — refresh token is already revoked,
-                    // access token will expire naturally. We just won't force immediate invalidation.
                     log.warn("LOGOUT: session rotation failed for userId={} deviceId={} err={}",
                             user.getId(), effectiveDeviceId, e.toString());
                 }
             }
 
             log.info("LOGOUT: success email={}", mLogin(email));
-            return ResponseEntity.ok(Map.of(
-                    "code", ResponseCode.AUTH_LOGOUT_SUCCESS.getCode(),
-                    "message", ResponseCode.AUTH_LOGOUT_SUCCESS.getDefaultMessage()
-            ));
+
+            return ResponseEntity.ok(
+                    AuthResponse.success(
+                            ResponseCode.AUTH_LOGOUT_SUCCESS,
+                            null
+                    )
+            );
 
         } catch (Exception e) {
+
             log.error("LOGOUT: failed error={}", e.toString());
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of(
-                    "code", ResponseCode.AUTH_LOGOUT_FAILED.getCode(),
-                    "message", ResponseCode.AUTH_LOGOUT_FAILED.getDefaultMessage(),
-                    "error", e.getMessage()
-            ));
+
+            return ResponseEntity
+                    .status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(AuthResponse.failure(
+                            ResponseCode.AUTH_LOGOUT_FAILED.getCode(),
+                            ResponseCode.AUTH_LOGOUT_FAILED.getMessage(),
+                            HttpStatus.INTERNAL_SERVER_ERROR.value()
+                    ));
         }
     }
 
 
     // ----------------- New Flow: INIT -----------------
     @PostMapping("/login")
-    public ResponseEntity<?> login(@Valid @RequestBody LoginRequest request) {
+    public ResponseEntity<AuthResponse> login(
+            @Valid @RequestBody LoginRequest request
+    ) {
         log.info("LOGIN:init attempt login={} deviceId={} deviceType={}",
                 mLogin(request.getLogin()), mDev(request.getDeviceId()), request.getDeviceType());
 
@@ -223,31 +275,45 @@ public class AuthController implements AuthControllerDoc{
             throw ex;
         }
 
-        AuthResponse auth = authService.validatePassword(request.getLogin(), request.getPassword());
-        if (auth != null && ResponseCode.AUTH_PASSWORD_RESET_REQUIRED.getCode().equals(auth.getCode())) {
-            return ResponseEntity.status(200).body(Map.of(
-                    "code", "AUTH_PASSWORD_RESET_REQUIRED",
-                    "message", "Reset your password to continue."
-            ));
+        AuthResponse auth = authService.validatePassword(
+                request.getLogin(),
+                request.getPassword()
+        );
+
+        // 🔴 PASSWORD RESET REQUIRED
+        if (auth != null &&
+                ResponseCode.AUTH_PASSWORD_RESET_REQUIRED.getCode().equals(auth.getCode())) {
+
+            return ResponseEntity.ok(
+                    AuthResponse.failure(
+                            ResponseCode.AUTH_PASSWORD_RESET_REQUIRED.getCode(),
+                            "Reset your password to continue.",
+                            HttpStatus.OK.value()
+                    )
+            );
         }
-        if (auth == null || !ResponseCode.AUTH_LOGIN_SUCCESS.getCode().equals(auth.getCode())) {
+
+        // 🔴 INVALID CREDENTIALS
+        if (auth == null ||
+                !ResponseCode.AUTH_LOGIN_SUCCESS.getCode().equals(auth.getCode())) {
+
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid credentials");
         }
 
-        // 4) Single-device lock (if enabled)
+        // 4) Single-device lock
         try {
             if (props.getAuth().isSingleActiveDevice()
                     && user.getActiveDeviceId() != null
                     && !user.getActiveDeviceId().equals(request.getDeviceId())
                     && !override) {
-            	
-            	// Send push notification
 
-                return ResponseEntity.status(423).body(Map.of(
-                        "code", "AUTH_DEVICE_LOCKED",
-                        "message", "This account is active on another device.",
-                        "activeDeviceId", user.getActiveDeviceId()
-                ));
+                return ResponseEntity.status(423).body(
+                        AuthResponse.failure(
+                                "AUTH_DEVICE_LOCKED",
+                                "This account is active on another device.",
+                                423
+                        )
+                );
             }
         } catch (Exception ex) {
             log.warn("LOGIN:init single-device blocked login={} activeDeviceId={} incomingDeviceId={} reason={}",
@@ -255,21 +321,21 @@ public class AuthController implements AuthControllerDoc{
             throw ex;
         }
 
-        // 5) Branch by policy (direct vs OTP channel)
+        // 5) Policy handling
         switch (policy) {
+
             case DIRECT: {
-                // Centralized: start/rotate session in user-service, revoke (if override), mint JWTs with sid
-                AuthResponse finalTokens = authService.issueTokensFor(user, request.getDeviceId(), override);
-                
+
+                AuthResponse finalTokens =
+                        authService.issueTokensFor(user, request.getDeviceId(), override);
                 // Update user used to login device token
-               //	userClient.updateDeviceTypeAndToken(user.getId(), request.getDeviceType().name(), request.getDeviceToken());
-               	               	
-//               	if (StringUtils.hasLength(request.getLang())) {
-//               		// Update to user preferred language
-//               		UserProfileUpdateRequest userProfileUpdateRequest = new UserProfileUpdateRequest();
-//               		userProfileUpdateRequest.setLang(request.getLang());
-//               		userProfileService.updateProfile(user.getUserKey(), userProfileUpdateRequest);
-//               	}
+                // userClient.updateDeviceTypeAndToken(user.getId(), request.getDeviceType().name(), request.getDeviceToken());
+                // if (StringUtils.hasLength(request.getLang())) {
+                // Update to user preferred language
+                // UserProfileUpdateRequest userProfileUpdateRequest = new UserProfileUpdateRequest();
+                // userProfileUpdateRequest.setLang(request.getLang());
+                // userProfileService.updateProfile(user.getUserKey(), userProfileUpdateRequest);
+                // }
 
                 String refId = (user.getUserKey() != null)
                         ? user.getUserKey().toString()
@@ -277,129 +343,11 @@ public class AuthController implements AuthControllerDoc{
 
                 return ResponseEntity.ok(finalTokens);
             }
+
             default:
-                // Defensive — should never hit because enforce() rejects unknowns.
                 throw new IllegalArgumentException("Unsupported login policy: " + policy);
         }
     }
-
-
-    // ----------------- New Flow: VERIFY ---------------
-    @PostMapping("/login/verify")
-    public ResponseEntity<AuthResponse> verifyLogin(@Valid @RequestBody LoginVerifyRequest request) {
-        log.info("LOGIN:verify attempt login={} type={} deviceId={} deviceType={}",
-                mLogin(request.getLogin()), request.getType(), mDev(request.getDeviceId()), request.getDeviceType());
-
-        // 1) Lookup
-        UserResponse user = userLookupService.findByLoginOr404(request.getLogin());
-
-        // 2) Policy
-        LoginPolicy policy = loginPolicyResolver.resolve(user);
-
-        // 3) Enforce device type constraints
-        LoginPolicyEnforcer.enforce(policy, request.getDeviceType());
-
-        // 5) Type match
-        LoginResponseType expectedType = LoginResponseType.DIRECT;
-        LoginResponseType providedType = (request.getType().toResponseType());
-        if (providedType != expectedType) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST, "Verification type does not match login policy (expected " + expectedType + ")");
-        }
-
-        // 6) Verify by policy and mint tokens
-        AuthResponse result = authService.issueTokensFor(user, request.getDeviceId(), false);
-        // Update user used to login device token
-        userClient.updateDeviceTypeAndToken(user.getId(), request.getDeviceType().name(), request.getDeviceToken());
-        
-        if (StringUtils.hasLength(request.getLang())) {
-       		// Update to user preferred language
-       		UserProfileUpdateRequest userProfileUpdateRequest = new UserProfileUpdateRequest();
-       		userProfileUpdateRequest.setLang(request.getLang());
-       		userProfileService.updateProfile(user.getUserKey(), userProfileUpdateRequest);
-       	}
-        return ResponseEntity.ok(result);
-    }
-//    @PostMapping("/password/forgot/init")
-//    public ResponseEntity<Map<String,Object>> forgotPasswordInit(
-//            @Valid @RequestBody ForgotPasswordInitRequest request) {
-//
-//        // Resolve user (email/username/phone)
-//        UserResponse user = userLookupService.findByLoginOr404(request.getLogin());
-//
-//        // Decide channel: if user has email -> email OTP; else phone -> SMS OTP
-//        String msg;
-//        String type;
-//        if (user.getEmail() != null && !user.getEmail().isBlank()) {
-//            msg = otpService.initEmailResetOtp(user.getEmail());
-//            type = String.valueOf(OtpChannel.valueOf("EMAIL"));
-//        } else if (user.getPhone() != null && !user.getPhone().isBlank()) {
-//            msg = otpService.initSmsResetOtp(user.getPhone());
-//            type = String.valueOf(OtpChannel.valueOf("PHONE"));
-//        } else {
-//            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No reachable channel on account");
-//        }
-//        log.info("FORGOT:init login={} channel={}", mLogin(request.getLogin()), type);
-//        return ResponseEntity.ok(Map.of(
-//                "type", type,
-//                "message", msg
-//        ));
-//    }
-
-//    @PostMapping("/password/forgot/verify")
-//    public ResponseEntity<Map<String,Object>> forgotPasswordVerify(
-//            @Valid @RequestBody ForgotPasswordVerifyRequest request) {
-//
-//        // Resolve user
-//        UserResponse user = userLookupService.findByLoginOr404(request.getLogin());
-//
-//        // Verify OTP
-//        String channel;
-//        boolean ok;
-//        if (user.getEmail() != null && !user.getEmail().isBlank()) {
-//            ok = otpService.verifyEmailResetOtp(user.getEmail(), request.getCode());
-//            channel = String.valueOf(OtpChannel.valueOf("EMAIL"));
-//        } else if (user.getPhone() != null && !user.getPhone().isBlank()) {
-//            ok = otpService.verifySmsResetOtp(user.getPhone(), request.getCode());
-//            channel = String.valueOf(OtpChannel.valueOf("PHONE"));
-//        } else {
-//            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No reachable channel on account");
-//        }
-//        if (!ok)
-//            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid or expired OTP");
-//
-//        // Create short-lived reset ticket
-//        String ticketId = passwordResetService.issueResetTicket(user.getEmail() != null ? user.getEmail()
-//                        : user.getPhone(),
-//                channel);
-//
-//        log.info("FORGOT:verify OK login={} channel={} ticket={}",
-//                mLogin(request.getLogin()), channel, ticketId.substring(0,8)+"...");
-//
-//        return ResponseEntity.ok(Map.of(
-//                "type", channel,
-//                "message", "OTP verified. You may now reset your password.",
-//                "ticketId", ticketId
-//        ));
-//    }
-
-//    @PostMapping("/password/reset")
-//    public ResponseEntity<Map<String,Object>> forgotPasswordReset(
-//            @Valid @RequestBody ForgotPasswordResetRequest request) {
-//
-//        var ticket = passwordResetService.consumeResetTicketOrThrow(request.getTicketId());
-//
-//        // Resolve user again from ticket.login
-//        UserResponse user = userLookupService.findByLoginOr404(ticket.getLogin());
-//
-//        // Update password
-//        authService.updatePassword(user.getId(), request.getNewPassword());
-//
-//        log.info("FORGOT:reset OK login={}", mLogin(ticket.getLogin()));
-//        return ResponseEntity.ok(Map.of(
-//                "message", "Password updated successfully."
-//        ));
-//    }
 
     private String mask(String s){ return s==null?"":(s.length()<=2?s:"**"+s.substring(Math.max(0,s.length()-2))); }
     private String maskEmail(String e){ return e==null?"":e.replaceAll("(^.).*(@.*$)","$1***$2"); }

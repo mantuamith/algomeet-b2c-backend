@@ -44,19 +44,19 @@ public class UserController {
         if (emailTaken && usernameTaken) {
             return ResponseEntity.status(HttpStatus.CONFLICT).body(
                     Map.of("code", ResponseCode.AUTH_DUPLICATE_BOTH.getCode(),
-                            "message", ResponseCode.AUTH_DUPLICATE_BOTH.getDefaultMessage(),
+                            "message", ResponseCode.AUTH_DUPLICATE_BOTH.getMessage(),
                             "fields", List.of("email", "username")));
         }
         if (emailTaken) {
             return ResponseEntity.status(HttpStatus.CONFLICT).body(
                     Map.of("code", ResponseCode.AUTH_DUPLICATE_EMAIL.getCode(),
-                            "message", ResponseCode.AUTH_DUPLICATE_EMAIL.getDefaultMessage(),
+                            "message", ResponseCode.AUTH_DUPLICATE_EMAIL.getMessage(),
                             "fields", List.of("email")));
         }
         if (usernameTaken) {
             return ResponseEntity.status(HttpStatus.CONFLICT).body(
                     Map.of("code", ResponseCode.AUTH_DUPLICATE_USERNAME.getCode(),
-                            "message", ResponseCode.AUTH_DUPLICATE_USERNAME.getDefaultMessage(),
+                            "message", ResponseCode.AUTH_DUPLICATE_USERNAME.getMessage(),
                             "fields", List.of("username")));
         }
 
@@ -113,7 +113,7 @@ public class UserController {
 
             return ResponseEntity.ok(Map.of(
                     "code", ResponseCode.AUTH_REGISTER_SUCCESS.getCode(),
-                    "message", ResponseCode.AUTH_REGISTER_SUCCESS.getDefaultMessage(),
+                    "message", ResponseCode.AUTH_REGISTER_SUCCESS.getMessage(),
                     "user", new UserResponse(user)
             ));
 

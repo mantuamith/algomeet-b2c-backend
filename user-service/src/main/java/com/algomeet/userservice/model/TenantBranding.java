@@ -18,6 +18,8 @@ public class TenantBranding {
     @Column(name = "tenant_id", unique = true)
     private Integer tenantId = 0;
 
+    private String brandName;
+
     private boolean logoUploaded;
 
     private String logoPath;

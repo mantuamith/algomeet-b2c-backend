@@ -159,7 +159,7 @@ public class UserSecurityQuestionController implements UserSecurityQuestionContr
 			return ResponseEntity.status(HttpStatus.NOT_FOUND)
 					.body(CommonResponse.from(
 							ResponseCode.USER_SECURITY_QUESTION_VERIFY_FAILED,
-							new VerifySecurityQuestionResponse(false, ResponseCode.USER_SECURITY_QUESTION_ID_NOT_FOUND.getDefaultMessage())));
+							new VerifySecurityQuestionResponse(false, ResponseCode.USER_SECURITY_QUESTION_ID_NOT_FOUND.getMessage())));
 		}
 		boolean valid = false;
 		
@@ -180,8 +180,8 @@ public class UserSecurityQuestionController implements UserSecurityQuestionContr
 		return ResponseEntity.ok(CommonResponse.from(
 				ResponseCode.SUCCESS,
 				new VerifySecurityQuestionResponse(valid, 
-						valid ? ResponseCode.USER_SECURITY_QUESTION_VERIFY_SUCCESS.getDefaultMessage() 
-								: ResponseCode.USER_SECURITY_QUESTION_VERIFY_FAILED.getDefaultMessage())));
+						valid ? ResponseCode.USER_SECURITY_QUESTION_VERIFY_SUCCESS.getMessage()
+								: ResponseCode.USER_SECURITY_QUESTION_VERIFY_FAILED.getMessage())));
     }
 
 	private static void maskAnswer(UserSecurityQuestionResponse resp) {

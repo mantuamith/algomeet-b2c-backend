@@ -13,5 +13,6 @@ public class BrandingProperties {
 
     private String storagePath;
     private String logoFileName;
+    private String brandName;
     private String publicUrl;
 }

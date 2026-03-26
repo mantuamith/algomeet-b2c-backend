@@ -132,6 +132,7 @@ public class AdminUserController {
         user.setDeleted(true);
         user.setActiveSessionId(null);
         user.setActiveDeviceId(null);
+        user.setAccountStatus("INACTIVE");
 
         userRepository.save(user);
 

@@ -134,7 +134,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         response.setContentType("application/json");
         response.getWriter().write("""
         {"code":"%s","message":"%s"}
-        """.formatted(ResponseCode.AUTH_SESSION_REVOKED.getCode(), ResponseCode.AUTH_SESSION_REVOKED.getDefaultMessage()));
+        """.formatted(ResponseCode.AUTH_SESSION_REVOKED.getCode(), ResponseCode.AUTH_SESSION_REVOKED.getMessage()));
         response.getWriter().flush();
     }
 
