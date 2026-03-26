@@ -63,13 +63,24 @@ public class AdminUserController {
         licenseGuard.assertLicenseActive();
         licenseSeatService.assertSeatAvailable();
 
-        // ✅ Soft-delete aware check
+        // Soft-delete aware check
         if (userRepository.existsByEmailIgnoreCaseAndIsDeletedFalse(request.getEmail())) {
             throw new BadRequestException("Email already exists");
         }
 
         Role role = roleRepository.findByName(request.getRole())
                 .orElseThrow(() -> new ResourceNotFoundException("Invalid role"));
+
+        if(role.getId() == 1){
+            return ResponseEntity.ok(
+                    ApiResponse.<UserResponse>builder()
+                            .success(false)
+                            .message("Super Admin Can't be Created. Do not try again")
+                            .data(null)
+                            .status(200)
+                            .timestamp(Instant.now())
+                            .build());
+        }
 
         User user = new User();
         user.setUserKey(UUID.randomUUID());
@@ -128,6 +139,19 @@ public class AdminUserController {
         User user = userRepository.findById(id)
                 .filter(u -> !u.isDeleted())
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        if(user.getRole().getId() == 1){
+            return ResponseEntity.ok(
+                    ApiResponse.<Void>builder()
+                            .success(false)
+                            .message("Super Admin Can't be Deleted. Do not try again")
+                            .data(null)
+                            .status(200)
+                            .timestamp(Instant.now())
+                            .build());
+        }
+
+
+
 
         user.setDeleted(true);
         user.setActiveSessionId(null);

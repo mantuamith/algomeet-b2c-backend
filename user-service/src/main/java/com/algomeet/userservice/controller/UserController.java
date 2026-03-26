@@ -255,7 +255,7 @@ public class UserController {
      */
     @GetMapping("/active-sid")
     public ResponseEntity<Map<String, String>> getActiveSid(@RequestParam("email") String email) {
-        return userRepository.findByEmail(email)
+        return userRepository.findByEmailIgnoreCaseAndIsDeletedFalse(email)
                 .map(u -> ResponseEntity.ok(Map.of("sid", u.getActiveSessionId())))
                 .orElse(ResponseEntity.notFound().build());
     }
@@ -264,8 +264,8 @@ public class UserController {
     @GetMapping("/lookup")
     public ResponseEntity<UserResponse> getUserByLogin(@RequestParam("login") String login) {
         String key = login.trim().toLowerCase(Locale.ROOT);
-        Optional<User> user = userRepository.findByEmail(key)
-                .or(() -> userRepository.findByUsername(key));
+        Optional<User> user = userRepository.findByEmailIgnoreCaseAndIsDeletedFalse(key)
+                .or(() -> userRepository.findByUsernameIgnoreCaseAndIsDeletedFalse(key));
         return user.map(u -> ResponseEntity.ok(new UserResponse(u)))
                 .orElse(ResponseEntity.notFound().build());
     }
