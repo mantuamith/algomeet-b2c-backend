@@ -31,7 +31,7 @@ public class BrandingAdminController {
     private final OrganizationSettingsRepository orgRepo;
     private final BrandingProperties brandingProperties;
     private final TenantBrandingRepository repository;
-    private LicenseGuard licenseGuard;
+    private final LicenseGuard licenseGuard;
 
     @PreAuthorize("hasRole('SUPER_ADMIN')")
     @GetMapping("/status")
