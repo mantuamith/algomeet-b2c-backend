@@ -22,9 +22,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.UUID;
+import java.util.*;
 
 @Service
 @RequiredArgsConstructor
@@ -39,15 +37,16 @@ public class UserBulkUploadService {
     private final LicenseGuard licenseGuard;
 
     public BulkUploadResult process(MultipartFile file) throws Exception {
+
         licenseGuard.assertLicenseActive();
+
         int created = 0;
         int failed = 0;
 
         List<String> errors = new ArrayList<>();
         List<CSVRecord> validRecords = new ArrayList<>();
 
-        BufferedReader reader =
-                new BufferedReader(new InputStreamReader(file.getInputStream()));
+        BufferedReader reader = new BufferedReader(new InputStreamReader(file.getInputStream()));
 
         CSVParser csvParser = new CSVParser(
                 reader,
@@ -61,21 +60,85 @@ public class UserBulkUploadService {
         int totalRows = records.size();
 
         // ===============================
+        // STEP 0: COLLECT ALL VALUES
+        // ===============================
+        Set<String> allEmails = new HashSet<>();
+        Set<String> allPhones = new HashSet<>();
+        Set<String> allUsernames = new HashSet<>();
+
+        for (CSVRecord record : records) {
+            allEmails.add(record.get("email").toLowerCase());
+            allPhones.add(record.get("phone"));
+            allUsernames.add(record.get("username").toLowerCase());
+        }
+
+        // ===============================
+        // STEP 0.1: FETCH EXISTING FROM DB (ONLY 3 CALLS)
+        // ===============================
+        Set<String> existingEmails = userRepository.findExistingEmails(allEmails);
+        Set<String> existingPhones = userRepository.findExistingPhones(allPhones);
+        Set<String> existingUsernames = userRepository.findExistingUsernames(allUsernames);
+
+        // ===============================
+        // BONUS: TRACK CSV DUPLICATES
+        // ===============================
+        Set<String> seenEmails = new HashSet<>();
+        Set<String> seenPhones = new HashSet<>();
+        Set<String> seenUsernames = new HashSet<>();
+
+        // ===============================
         // STEP 1: PRE-VALIDATION
         // ===============================
         for (CSVRecord record : records) {
             try {
                 String email = record.get("email");
+                String phone = record.get("phone");
+                String username = record.get("username");
                 String roleName = record.get("role");
                 String departmentName = record.get("department");
 
-                if (userRepository.existsByEmailIgnoreCaseAndIsDeletedFalse(email)) {
+                String emailKey = email.toLowerCase();
+                String usernameKey = username.toLowerCase();
+
+                // ===============================
+                // CSV DUPLICATE CHECK
+                // ===============================
+                if (!seenEmails.add(emailKey)) {
+                    throw new BulkUploadException("Duplicate email in file: " + email);
+                }
+
+                if (!seenPhones.add(phone)) {
+                    throw new BulkUploadException("Duplicate phone in file: " + phone);
+                }
+
+                if (!seenUsernames.add(usernameKey)) {
+                    throw new BulkUploadException("Duplicate username in file: " + username);
+                }
+
+                // ===============================
+                // DB DUPLICATE CHECK (IN-MEMORY)
+                // ===============================
+                if (existingEmails.contains(emailKey)) {
                     throw new BulkUploadException("Email already exists: " + email);
                 }
 
+                if (existingPhones.contains(phone)) {
+                    throw new BulkUploadException("Phone already exists: " + phone);
+                }
+
+                if (existingUsernames.contains(usernameKey)) {
+                    throw new BulkUploadException("Username already exists: " + username);
+                }
+
+                // ===============================
+                // ROLE VALIDATION
+                // ===============================
                 roleRepository.findByName(roleName)
                         .orElseThrow(() -> new BulkUploadException("Invalid role: " + roleName));
 
+                // ===============================
+                // DEPARTMENT VALIDATION
+                // ===============================
                 departmentRepository.findByNameAndIsDeletedFalse(departmentName)
                         .orElseThrow(() -> new BulkUploadException("Invalid department: " + departmentName));
 
@@ -88,13 +151,12 @@ public class UserBulkUploadService {
         }
 
         // ===============================
-        // STEP 2: SEAT CALCULATION (PARTIAL MODE)
+        // STEP 2: SEAT CALCULATION
         // ===============================
         long usedSeats = userRepository.countByIsDeletedFalse();
         int licensedSeats = Math.toIntExact(licenseSeatService.getUsage().getLicensedSeats());
 
         long availableSeats = licensedSeats - usedSeats;
-
         int allowedToCreate = (int) Math.min(availableSeats, validRecords.size());
 
         if (allowedToCreate <= 0) {
@@ -102,12 +164,12 @@ public class UserBulkUploadService {
                     .totalRows(totalRows)
                     .createdUsers(0)
                     .failedUsers(totalRows)
-                    .errors(List.of("Seat limit reached. No available seats"))
+                    .errors(errors)
                     .build();
         }
 
         // ===============================
-        // STEP 3: SAVE USERS (PARTIAL)
+        // STEP 3: SAVE USERS
         // ===============================
         for (int i = 0; i < validRecords.size(); i++) {
 
@@ -115,7 +177,7 @@ public class UserBulkUploadService {
 
             if (i >= allowedToCreate) {
                 failed++;
-                errors.add("Row " + record.getRecordNumber() + " : " + buildErrorMessage(new Exception("Seat limit reached")));
+                errors.add("Row " + record.getRecordNumber() + " : Seat limit reached");
                 continue;
             }
 
@@ -141,15 +203,13 @@ public class UserBulkUploadService {
                 user.setPhone(phone);
                 user.setPassword(passwordEncoder.encode("Temp@123"));
 
-                user.setRoleId(role.getId());   // ✅ correct mapping
+                user.setRoleId(role.getId());
                 user.setTenantId(1);
                 user.setLang("en");
                 user.setDepartmentName(departmentName);
 
-                // ✅ Save user FIRST (important)
                 user = userRepository.save(user);
 
-                // ✅ Then mapping
                 UserDepartment mapping = new UserDepartment();
                 mapping.setUserId(user.getId());
                 mapping.setDepartmentId(department.getId());
