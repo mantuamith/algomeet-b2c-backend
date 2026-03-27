@@ -73,14 +73,18 @@ public interface UserClient {
                             @RequestParam("deviceToken") String deviceToken);
 
     @GetMapping("/internal/users")
-    ResponseEntity<PageResponse<UserResponse>> findAll(@RequestParam(required = false) String username,
-            @RequestParam(required = false) String email,
-            @RequestParam(required = false, name = "phoneNumber") String phoneNumber,
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "100") int size,
-            @RequestParam(defaultValue = "id") String sortBy,
-            @RequestParam(defaultValue = "desc") String direction,
-            @RequestParam(required = false) Integer tenantId);
+    ResponseEntity<PageResponse<UserResponse>> findAll(
+            @RequestParam int page,
+            @RequestParam int size
+    );
+//    ResponseEntity<PageResponse<UserResponse>> findAll(@RequestParam(required = false) String username,
+//            @RequestParam(required = false) String email,
+//            @RequestParam(required = false, name = "phoneNumber") String phoneNumber,
+//            @RequestParam(defaultValue = "0") int page,
+//            @RequestParam(defaultValue = "100") int size,
+//            @RequestParam(defaultValue = "id") String sortBy,
+//            @RequestParam(defaultValue = "desc") String direction,
+//            @RequestParam(required = false) Integer tenantId);
     
     @GetMapping("/internal/users/{id}")
     UserResponse findUserById(@PathVariable Long id);

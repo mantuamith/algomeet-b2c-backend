@@ -1,6 +1,8 @@
 package com.algomeet.userservice.license.licensegaurd;
 
 import com.algoframe.licensing.offline.model.VerifiedLicense;
+import com.algomeet.userservice.exception.LicenseException;
+import com.algomeet.userservice.license.LicenseComplianceState;
 import com.algomeet.userservice.license.LicenseRuntimeLoader;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -10,6 +12,7 @@ import org.springframework.stereotype.Service;
 public class LicenseGuard {
 
     private final LicenseRuntimeLoader loader;
+    private final LicenseComplianceState complianceState;
 
     /**
      * Ensures license exists and is not expired.
@@ -20,12 +23,17 @@ public class LicenseGuard {
         VerifiedLicense license = loader.getLicense();
 
         if (license == null) {
-            throw new IllegalStateException("License not loaded");
+            throw new LicenseException("License not loaded");
         }
 
         if (license.isExpired()) {
-            throw new IllegalStateException(
-                    "License expired on " + license.getExpiresAt()
+            throw new LicenseException("License expired");
+        }
+
+        if (complianceState.isOverLimit()) {
+            throw new LicenseException(
+                    "License violation: " + complianceState.getExcessUsers() +
+                            " users over limit. Please remove users."
             );
         }
     }

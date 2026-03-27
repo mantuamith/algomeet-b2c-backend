@@ -1,5 +1,6 @@
 package com.algomeet.userservice.controller;
 
+import com.algomeet.userservice.dto.PageResponse;
 import com.algomeet.userservice.dto.UserDto;
 import com.algomeet.userservice.enums.ResponseCode;
 import com.algomeet.userservice.dto.UserRequest;
@@ -7,6 +8,7 @@ import com.algomeet.userservice.dto.UserResponse;
 import com.algomeet.userservice.model.*;
 import com.algomeet.userservice.repository.*;
 
+import com.algomeet.userservice.service.UserQueryService;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -29,31 +31,32 @@ public class UserController {
     private final RoleRepository roleRepository;
     private final UserDepartmentRepository userDepartmentRepository;
     private final DepartmentRepository departmentRepository;
+    private final UserQueryService userQueryService;
 
 
     // ---------------- CREATE USER ----------------
     @PostMapping
     public ResponseEntity<?> createUser(@RequestBody UserRequest request) {
 
-        boolean emailTaken    = userRepository.existsByEmailIgnoreCase(request.getEmail());
+        boolean emailTaken    = userRepository.existsByEmailIgnoreCaseAndIsDeletedFalse(request.getEmail());
         boolean usernameTaken = userRepository.existsByUsernameIgnoreCase(request.getUsername());
 
         if (emailTaken && usernameTaken) {
             return ResponseEntity.status(HttpStatus.CONFLICT).body(
                     Map.of("code", ResponseCode.AUTH_DUPLICATE_BOTH.getCode(),
-                            "message", ResponseCode.AUTH_DUPLICATE_BOTH.getDefaultMessage(),
+                            "message", ResponseCode.AUTH_DUPLICATE_BOTH.getMessage(),
                             "fields", List.of("email", "username")));
         }
         if (emailTaken) {
             return ResponseEntity.status(HttpStatus.CONFLICT).body(
                     Map.of("code", ResponseCode.AUTH_DUPLICATE_EMAIL.getCode(),
-                            "message", ResponseCode.AUTH_DUPLICATE_EMAIL.getDefaultMessage(),
+                            "message", ResponseCode.AUTH_DUPLICATE_EMAIL.getMessage(),
                             "fields", List.of("email")));
         }
         if (usernameTaken) {
             return ResponseEntity.status(HttpStatus.CONFLICT).body(
                     Map.of("code", ResponseCode.AUTH_DUPLICATE_USERNAME.getCode(),
-                            "message", ResponseCode.AUTH_DUPLICATE_USERNAME.getDefaultMessage(),
+                            "message", ResponseCode.AUTH_DUPLICATE_USERNAME.getMessage(),
                             "fields", List.of("username")));
         }
 
@@ -110,7 +113,7 @@ public class UserController {
 
             return ResponseEntity.ok(Map.of(
                     "code", ResponseCode.AUTH_REGISTER_SUCCESS.getCode(),
-                    "message", ResponseCode.AUTH_REGISTER_SUCCESS.getDefaultMessage(),
+                    "message", ResponseCode.AUTH_REGISTER_SUCCESS.getMessage(),
                     "user", new UserResponse(user)
             ));
 
@@ -119,6 +122,53 @@ public class UserController {
                     .body(Map.of("code", ResponseCode.AUTH_DUPLICATE_BOTH.getCode(),
                             "message", "Email or username already exists"));
         }
+    }
+
+    @PutMapping("/{id}/password")
+    public ResponseEntity<Void> updatePassword(
+            @PathVariable Long id,
+            @RequestParam("passwordHash") String passwordHash) {
+
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("User not found"));
+        user.setPassword(passwordHash); // already BCrypted by auth-service
+        userRepository.save(user);
+        return ResponseEntity.ok().build();
+    }
+
+    @GetMapping("/lookup/exact")
+    public Optional<User> exact(@RequestParam("q") String qRaw) {
+        final String q = qRaw == null ? "" : qRaw.trim();
+        if (q.isEmpty()) return Optional.empty();
+
+        // Try most likely first, then fall through
+        // 1) email?
+        if (q.indexOf('@') > 0) {
+            var byEmail = userRepository.findByEmailIgnoreCaseAndIsDeletedFalse(q);
+            if (byEmail.isPresent())
+                return byEmail;
+        }
+
+        // 2) username (your “userId” string)
+        var byUsername = userRepository.findByUsernameIgnoreCaseAndIsDeletedFalse(q);
+        if (byUsername.isPresent()) return byUsername;
+
+        // 3) last chance: if not email but they typed an email-looking value missing case
+        if (q.indexOf('@') > 0) {
+            return userRepository.findByEmailIgnoreCaseAndIsDeletedFalse(q);
+        }
+
+        // 4) UUID (user_key column)?
+        try {
+            UUID key = UUID.fromString(q);
+            var byKey = userRepository.findByUserKey(key);
+            if (byKey.isPresent())
+                return byKey;
+        } catch (IllegalArgumentException ignore) {
+            // not a valid UUID
+        }
+
+        return Optional.empty();
     }
 
     @PutMapping("/{id}/activate-after-reset")
@@ -183,6 +233,7 @@ public class UserController {
         ));
     }
 
+
     @GetMapping("/{userId}/departments")
     public ResponseEntity<List<Department>> getUserDepartments(@PathVariable Long userId) {
 
@@ -199,14 +250,22 @@ public class UserController {
 
         return ResponseEntity.ok(departments);
     }
-
+    /**
+     * Fetch current active sid by email (used by JWT filter to invalidate old tokens instantly).
+     */
+    @GetMapping("/active-sid")
+    public ResponseEntity<Map<String, String>> getActiveSid(@RequestParam("email") String email) {
+        return userRepository.findByEmailIgnoreCaseAndIsDeletedFalse(email)
+                .map(u -> ResponseEntity.ok(Map.of("sid", u.getActiveSessionId())))
+                .orElse(ResponseEntity.notFound().build());
+    }
 
     // ---------------- LOOKUP ----------------
     @GetMapping("/lookup")
     public ResponseEntity<UserResponse> getUserByLogin(@RequestParam("login") String login) {
         String key = login.trim().toLowerCase(Locale.ROOT);
-        Optional<User> user = userRepository.findByEmail(key)
-                .or(() -> userRepository.findByUsername(key));
+        Optional<User> user = userRepository.findByEmailIgnoreCaseAndIsDeletedFalse(key)
+                .or(() -> userRepository.findByUsernameIgnoreCaseAndIsDeletedFalse(key));
         return user.map(u -> ResponseEntity.ok(new UserResponse(u)))
                 .orElse(ResponseEntity.notFound().build());
     }
@@ -223,7 +282,7 @@ public class UserController {
     @DeleteMapping("/email/{email}")
     @Transactional
     public ResponseEntity<?> deleteUserByEmail(@PathVariable String email) {
-        if (!userRepository.existsByEmailIgnoreCase(email))
+        if (!userRepository.existsByEmailIgnoreCaseAndIsDeletedFalse(email))
             return ResponseEntity.status(404).body(Map.of("error", "User not found"));
 
         userRepository.deleteByEmail(email);
@@ -264,5 +323,16 @@ public class UserController {
         dto.setRole(u.getRole() != null ? u.getRole().getName() : null);
 
         return dto;
+    }
+
+    @GetMapping()
+    public ResponseEntity<PageResponse<UserResponse>> searchUsers(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size
+    ) {
+
+        return ResponseEntity.ok(
+                userQueryService.searchUsers(page, size)
+        );
     }
 }

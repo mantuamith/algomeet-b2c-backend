@@ -51,7 +51,7 @@ public interface MeetingControllerDoc {
                             )))
             }
     )
-    ResponseEntity<MeetingDto> createMeeting(@Valid @org.springframework.web.bind.annotation.RequestBody MeetingRequest request);
+    ResponseEntity<MeetingResponse<MeetingDto>> createMeeting(@Valid @org.springframework.web.bind.annotation.RequestBody MeetingRequest request);
 
     // ---------- GET BY ID (authorized) ----------
     @SecurityRequirement(name = "bearerAuth")

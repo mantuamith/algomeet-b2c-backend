@@ -1,5 +1,7 @@
 package com.algomeet.authservice.controller.swagger;
 
+import java.io.UnsupportedEncodingException;
+import java.security.NoSuchAlgorithmException;
 import java.util.List;
 import java.util.UUID;
 
@@ -104,7 +106,7 @@ public interface UserSecurityQuestionControllerDoc {
     public ResponseEntity<?> verifyAnswer(
             @PathVariable UUID userProfileId,
             @PathVariable String securityQuestionId,
-            @Valid @RequestBody VerifySecurityQuestionRequest request);
+            @Valid @RequestBody VerifySecurityQuestionRequest request) throws UnsupportedEncodingException, NoSuchAlgorithmException;
     
     @Operation(
             summary = "Verify a security question answer",

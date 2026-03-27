@@ -1,95 +1,90 @@
 package com.algomeet.userservice.license;
 
 import com.algoframe.licensing.offline.model.VerifiedLicense;
+import com.algomeet.userservice.dto.OrganizationSettings;
+import com.algomeet.userservice.exception.LicenseException;
 import com.algomeet.userservice.dto.LicenseUsageResponse;
+import com.algomeet.userservice.repository.OrganizationSettingsRepository;
 import com.algomeet.userservice.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class LicenseSeatService {
 
     private final LicenseRuntimeLoader loader;
     private final UserRepository userRepository;
-
+    private final OrganizationSettingsRepository orgRepo;
 
     public void assertSeatsAvailableForBulk(long requestedSeats) {
 
         VerifiedLicense license = loader.getLicense();
 
-        if (license == null) {
-            throw new IllegalStateException("License not loaded");
-        }
-
-        int licensedSeats = extractUserLimit(license.getFeatures());
-        long usedSeats = userRepository.count();
+        int licensedSeats = loader.extractUserLimit(license.getFeatures());
+        long usedSeats = userRepository.countByIsDeletedFalse();
 
         long remaining = licensedSeats - usedSeats;
 
         if (requestedSeats > remaining) {
-            throw new IllegalStateException(
+            throw new LicenseException(
                     "Insufficient licensed seats. Requested=" + requestedSeats +
-                            ", Available=" + remaining +
-                            ", Licensed=" + licensedSeats +
-                            ", Used=" + usedSeats
+                            ", Available=" + remaining
             );
         }
     }
-
 
     public void assertSeatAvailable() {
 
         VerifiedLicense license = loader.getLicense();
 
-        if (license == null) {
-            throw new IllegalStateException("License not loaded");
-        }
-
-        int licensedSeats = extractUserLimit(license.getFeatures());
-
-        long usedSeats = userRepository.count();
+        int licensedSeats = loader.extractUserLimit(license.getFeatures());
+        long usedSeats = userRepository.countByIsDeletedFalse();
 
         if (usedSeats >= licensedSeats) {
-            throw new IllegalStateException(
+            throw new LicenseException(
                     "Seat limit exceeded. Licensed=" + licensedSeats +
                             ", Used=" + usedSeats
             );
         }
     }
 
-    /**
-     * Reads USER_LIMIT_X feature from license.
-     * Example feature: USER_LIMIT_500
-     */
-    private int extractUserLimit(Set<String> features) {
-
-        if (features == null || features.isEmpty()) {
-            throw new IllegalStateException("License has no features defined");
-        }
-
-        return features.stream()
-                .filter(f -> f.startsWith("USER_LIMIT_"))
-                .findFirst()
-                .map(f -> f.substring("USER_LIMIT_".length()))
-                .map(Integer::parseInt)
-                .orElseThrow(() ->
-                        new IllegalStateException("USER_LIMIT feature missing in license")
-                );
+    public boolean isWhiteLabelEnabled() {
+        VerifiedLicense license = loader.getLicense();
+        return license != null &&
+                license.getFeatures() != null &&
+                license.getFeatures().contains("WHITE_LABEL");
     }
 
     public LicenseUsageResponse getUsage() {
 
         VerifiedLicense license = loader.getLicense();
 
-        if (license == null) {
-            throw new IllegalStateException("License not loaded");
+        int licensedSeats = loader.extractUserLimit(license.getFeatures());
+        long usedSeats = userRepository.countByIsDeletedFalse();
+
+        boolean whiteLabelEnabled = isWhiteLabelEnabled();
+        boolean expired = license.isExpired();
+
+        boolean mobileAllowed = true;
+        String mobileReason = "OK";
+
+        if (expired) {
+            mobileAllowed = false;
+            mobileReason = "LICENSE_EXPIRED";
+        } else if (!whiteLabelEnabled) {
+            mobileAllowed = false;
+            mobileReason = "MOBILE_NOT_ALLOWED";
         }
 
-        int licensedSeats = extractUserLimit(license.getFeatures());
-        long usedSeats = userRepository.count();
+        OrganizationSettings org = orgRepo.findTopByOrderByIdAsc().orElse(null);
+
+        boolean brandingConfigured = org != null && org.getLogoUrl() != null;
+        boolean forceSetup = whiteLabelEnabled && !brandingConfigured;
 
         return LicenseUsageResponse.builder()
                 .product(license.getProduct())
@@ -98,8 +93,18 @@ public class LicenseSeatService {
                 .usedSeats(usedSeats)
                 .availableSeats(Math.max(licensedSeats - usedSeats, 0))
                 .expiresAt(license.getExpiresAt())
-                .expired(license.isExpired())
+                .expired(expired)
+                .whiteLabelEnabled(whiteLabelEnabled)
+
+                .organizationName(org != null ? org.getName() : null)
+                .domainName(org != null ? org.getDomain() : null)
+                .supportEmail(org != null ? org.getSupportEmail() : null)
+                .logoUrl(org != null ? org.getLogoUrl() : null)
+
+                .brandingConfigured(brandingConfigured)
+                .forceSetup(forceSetup)
+                .mobileAllowed(mobileAllowed)
+                .mobileReason(mobileReason)
                 .build();
     }
-
 }

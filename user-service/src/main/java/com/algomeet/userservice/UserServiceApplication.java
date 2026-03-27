@@ -1,6 +1,7 @@
 package com.algomeet.userservice;
 
 import com.algomeet.userservice.bootstrap.BootstrapProperties;
+//import com.algomeet.userservice.config.LicenseProperties;
 import com.algomeet.userservice.config.LicenseProperties;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;

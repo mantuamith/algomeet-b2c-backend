@@ -17,7 +17,7 @@ public class DepartmentController {
     private final DepartmentRepository departmentRepository;
 
     // ---------------- CREATE ----------------
-    @PreAuthorize("hasRole('SUPER_ADMIN')")
+
     @PostMapping
     public ResponseEntity<Department> create(@RequestBody Department dept) {
 
@@ -30,14 +30,14 @@ public class DepartmentController {
     }
 
     // ---------------- LIST ACTIVE ----------------
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN')")
+
     @GetMapping
     public ResponseEntity<List<Department>> list() {
         return ResponseEntity.ok(departmentRepository.findByIsDeletedFalse());
     }
 
     // ---------------- GET BY ID ----------------
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN')")
+
     @GetMapping("/{id}")
     public ResponseEntity<Department> get(@PathVariable Long id) {
 
@@ -65,7 +65,7 @@ public class DepartmentController {
     }
 
     // ---------------- SOFT DELETE ----------------
-    @PreAuthorize("hasRole('SUPER_ADMIN')")
+
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> softDelete(@PathVariable Long id) {
 

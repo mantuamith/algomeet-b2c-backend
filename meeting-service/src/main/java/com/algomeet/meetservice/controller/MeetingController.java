@@ -48,9 +48,9 @@ public class MeetingController implements MeetingControllerDoc  {
     private final  MeetingMapper mapper;
 
     @PostMapping(value = "/create")
-    public ResponseEntity<MeetingDto> createMeeting(@RequestBody MeetingRequest request) {
+    public ResponseEntity<MeetingResponse<MeetingDto>> createMeeting(@RequestBody MeetingRequest request) {
         var created = meetingService.createMeeting(currentUser(), request);
-        return ResponseEntity.ok( mapper.toDto(created));
+        return ResponseEntity.ok(MeetingResponse.success(ResponseCodes.SUCCESS, i18n("meeting.created"), mapper.toDto(created)));
     }
 
     @GetMapping("/{id}")
@@ -69,7 +69,7 @@ public class MeetingController implements MeetingControllerDoc  {
                 log.warn("GetMeeting denied: id={}, user={}", id, maskEmail(email));
                 return ResponseEntity.status(HttpStatus.FORBIDDEN)
                         .body(MeetingResponse.error(ResponseCodes.MEETING_ACCESS_DENIED,
-                                i18n("meeting.access.denied")));
+                                i18n("meeting.access.denied"), HttpStatus.FORBIDDEN.value()));
             }
 
             var meeting = meetingOpt.get();
@@ -104,11 +104,11 @@ public class MeetingController implements MeetingControllerDoc  {
         } catch (AccessDeniedException e) {
             log.warn("GetMeeting access denied: id={}, user={}, reason={}", id, maskEmail(email), e.getMessage());
             return ResponseEntity.status(HttpStatus.FORBIDDEN)
-                    .body(MeetingResponse.error(ResponseCodes.MEETING_ACCESS_DENIED, i18n("meeting_access_denied")));
+                    .body(MeetingResponse.error(ResponseCodes.MEETING_ACCESS_DENIED, i18n("meeting_access_denied"), HttpStatus.FORBIDDEN.value()));
         } catch (Exception e) {
             log.error("GetMeeting error: id={}, user={}, ex={}", id, maskEmail(email), e.toString(), e);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body(MeetingResponse.error(ResponseCodes.INTERNAL_ERROR, i18n("meeting_internal_error")));
+                    .body(MeetingResponse.error(ResponseCodes.INTERNAL_ERROR, i18n("meeting_internal_error"), HttpStatus.INTERNAL_SERVER_ERROR.value()));
         }
     }
 
@@ -126,11 +126,11 @@ public class MeetingController implements MeetingControllerDoc  {
                 .map(m -> {
                     if (m.getStatus() == MeetingStatus.COMPLETED) {
                         return ResponseEntity.status(HttpStatus.GONE)
-                                .body(MeetingResponse.error(ResponseCodes.MEETING_COMPLETED, i18n("meeting.completed")));
+                                .body(MeetingResponse.error(ResponseCodes.MEETING_COMPLETED, i18n("meeting.completed"), HttpStatus.GONE.value()));
                     }
                     if (m.getStatus() == MeetingStatus.EXPIRED) {
                         return ResponseEntity.status(HttpStatus.GONE)
-                                .body(MeetingResponse.error(ResponseCodes.MEETING_EXPIRED, i18n("meeting.expired")));
+                                .body(MeetingResponse.error(ResponseCodes.MEETING_EXPIRED, i18n("meeting.expired"), HttpStatus.GONE.value()));
                     }
                     // If not started yet and user is not the host, don’t mint a token
                     if (m.getStatus() != MeetingStatus.STARTED) {
@@ -145,7 +145,7 @@ public class MeetingController implements MeetingControllerDoc  {
                     if (req.token() != null && !req.token().isBlank() &&!req.token().trim().equals(m.getToken())){
                         return ResponseEntity.status(HttpStatus.FORBIDDEN)
                                 .body(MeetingResponse.error(ResponseCodes.MEETING_ACCESS_DENIED,
-                                        i18n("meeting.access.denied")));
+                                        i18n("meeting.access.denied"), HttpStatus.FORBIDDEN.value()));
                     }
 
                     if (req.token() != null && !req.token().trim().isBlank()) {
@@ -173,7 +173,7 @@ public class MeetingController implements MeetingControllerDoc  {
                     }
                     if (!meetingService.verifyPassword(m, req.password())) {
                         return ResponseEntity.status(HttpStatus.FORBIDDEN)
-                                .body(MeetingResponse.error(ResponseCodes.PASSWORD_INCORRECT, i18n("meeting.password.incorrect")));
+                                .body(MeetingResponse.error(ResponseCodes.PASSWORD_INCORRECT, i18n("meeting.password.incorrect"), HttpStatus.FORBIDDEN.value()));
                     }
 
                     var existing = tokenRegistry.getIfActive(m.getId(), guestKey);
@@ -192,7 +192,7 @@ public class MeetingController implements MeetingControllerDoc  {
                 })
                 .orElseGet(() -> ResponseEntity.status(HttpStatus.FORBIDDEN)
                         .body(MeetingResponse.error(ResponseCodes.MEETING_ACCESS_DENIED,
-                                "Unauthorized, invalid token, or meeting unavailable")));
+                                "Unauthorized, invalid token, or meeting unavailable", HttpStatus.FORBIDDEN.value())));
     }
 
     @PostMapping("/{id}/join")
@@ -240,7 +240,7 @@ public class MeetingController implements MeetingControllerDoc  {
         if (!isHost && password != null && !password.isBlank() ){
             if (!meetingService.verifyPassword(m, password)) {
                 return ResponseEntity.status(HttpStatus.FORBIDDEN)
-                        .body(MeetingResponse.error(ResponseCodes.PASSWORD_INCORRECT, i18n("meeting.password.incorrect")));
+                        .body(MeetingResponse.error(ResponseCodes.PASSWORD_INCORRECT, i18n("meeting.password.incorrect"), HttpStatus.FORBIDDEN.value()));
             }
         }
 
@@ -314,11 +314,11 @@ public class MeetingController implements MeetingControllerDoc  {
                 .map(m -> {
                     if (m.getStatus() == MeetingStatus.COMPLETED) {
                         return ResponseEntity.status(HttpStatus.GONE)
-                                .body(MeetingResponse.error(ResponseCodes.MEETING_COMPLETED, i18n("meeting.completed")));
+                                .body(MeetingResponse.error(ResponseCodes.MEETING_COMPLETED, i18n("meeting.completed"), HttpStatus.GONE.value()));
                     }
                     if (m.getStatus() == MeetingStatus.EXPIRED) {
                         return ResponseEntity.status(HttpStatus.GONE)
-                                .body(MeetingResponse.error(ResponseCodes.MEETING_EXPIRED, i18n("meeting.expired")));
+                                .body(MeetingResponse.error(ResponseCodes.MEETING_EXPIRED, i18n("meeting.expired"), HttpStatus.GONE.value()));
                     }
                     // If not started yet and user is not the host, don’t mint a token
                     if (m.getStatus() != MeetingStatus.STARTED) {
@@ -333,7 +333,7 @@ public class MeetingController implements MeetingControllerDoc  {
                     if (req.token() != null && !req.token().isBlank() &&!req.token().trim().equals(m.getToken())){
                         return ResponseEntity.status(HttpStatus.FORBIDDEN)
                                 .body(MeetingResponse.error(ResponseCodes.MEETING_ACCESS_DENIED,
-                                        i18n("meeting.access.denied")));
+                                        i18n("meeting.access.denied"), HttpStatus.FORBIDDEN.value()));
                     }
 
                     if (req.token() != null && !req.token().trim().isBlank()) {
@@ -361,7 +361,7 @@ public class MeetingController implements MeetingControllerDoc  {
                     }
                     if (!meetingService.verifyPassword(m, req.password())) {
                         return ResponseEntity.status(HttpStatus.FORBIDDEN)
-                                .body(MeetingResponse.error(ResponseCodes.PASSWORD_INCORRECT, i18n("meeting.password.incorrect")));
+                                .body(MeetingResponse.error(ResponseCodes.PASSWORD_INCORRECT, i18n("meeting.password.incorrect"), HttpStatus.FORBIDDEN.value()));
                     }
 
                     var existing = tokenRegistry.getIfActive(m.getId(), guestKey);
@@ -380,7 +380,7 @@ public class MeetingController implements MeetingControllerDoc  {
                 })
                 .orElseGet(() -> ResponseEntity.status(HttpStatus.FORBIDDEN)
                         .body(MeetingResponse.error(ResponseCodes.MEETING_ACCESS_DENIED,
-                                "Unauthorized, invalid token, or meeting unavailable")));
+                                "Unauthorized, invalid token, or meeting unavailable", HttpStatus.FORBIDDEN.value())));
     }
 
     /*@GetMapping("/open/{id}")
@@ -585,15 +585,15 @@ public class MeetingController implements MeetingControllerDoc  {
         } catch (AccessDeniedException ade) {
             log.warn("EditMeeting access denied: id={}, by={}, reason={}", id, maskEmail(email), ade.getMessage());
             return ResponseEntity.status(HttpStatus.FORBIDDEN)
-                    .body(MeetingResponse.error(ResponseCodes.MEETING_ACCESS_DENIED, ade.getMessage()));
+                    .body(MeetingResponse.error(ResponseCodes.MEETING_ACCESS_DENIED, ade.getMessage(), HttpStatus.FORBIDDEN.value()));
         } catch (IllegalArgumentException iae) {
             log.warn("EditMeeting bad request: id={}, reason={}", id, iae.getMessage());
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body(MeetingResponse.error("BAD_REQUEST", iae.getMessage()));
+                    .body(MeetingResponse.error("BAD_REQUEST", iae.getMessage(), HttpStatus.BAD_REQUEST.value()));
         } catch (Exception e) {
             log.error("EditMeeting error: id={}, ex={}", id, e.toString(), e);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body(MeetingResponse.error("INTERNAL_ERROR", i18n("meeting.update.unexpected-error")));
+                    .body(MeetingResponse.error("INTERNAL_ERROR", i18n("meeting.update.unexpected-error"), HttpStatus.INTERNAL_SERVER_ERROR.value()));
         }
     }
 
@@ -609,15 +609,15 @@ public class MeetingController implements MeetingControllerDoc  {
         } catch (AccessDeniedException ade) {
             log.warn("DeleteMeeting access denied: id={}, by={}, reason={}", id, maskEmail(email), ade.getMessage());
             return ResponseEntity.status(HttpStatus.FORBIDDEN)
-                    .body(MeetingResponse.error(ResponseCodes.MEETING_ACCESS_DENIED, ade.getMessage()));
+                    .body(MeetingResponse.error(ResponseCodes.MEETING_ACCESS_DENIED, ade.getMessage(), HttpStatus.FORBIDDEN.value()));
         } catch (IllegalArgumentException iae) {
             log.warn("DeleteMeeting bad request: id={}, reason={}", id, iae.getMessage());
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body(MeetingResponse.error("BAD_REQUEST", iae.getMessage()));
+                    .body(MeetingResponse.error("BAD_REQUEST", iae.getMessage(), HttpStatus.BAD_REQUEST.value()));
         } catch (Exception e) {
             log.error("DeleteMeeting error: id={}, ex={}", id, e.toString(), e);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body(MeetingResponse.error("INTERNAL_ERROR", "Unexpected error while deleting meeting"));
+                    .body(MeetingResponse.error(ResponseCodes.INTERNAL_ERROR, "Unexpected error while deleting meeting", HttpStatus.INTERNAL_SERVER_ERROR.value()));
         }
     }
 

@@ -5,10 +5,7 @@ import java.util.UUID;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import com.algomeet.authservice.controller.swagger.UserControllerDoc;
 import com.algomeet.authservice.dto.CommonResponse;
@@ -23,26 +20,50 @@ import lombok.AllArgsConstructor;
 @RestController
 @AllArgsConstructor
 @SecurityRequirement(name = "bearerAuth")
-public class UserController implements UserControllerDoc{
+public class UserController implements UserControllerDoc {
+
 	private UserService userService;
-	
+
+	// ===============================
+	// ✅ SEARCH USERS
+	// ===============================
 	@GetMapping
-	@PreAuthorize("hasAnyRole('SA','ADMIN')")
-	public ResponseEntity<? extends CommonResponse<?>> getUsers(SearchUsersFilter filter){
-		return ResponseEntity.ok(CommonResponse.from(ResponseCode.SUCCESS, userService.searchUsers(filter)));
-	}	
-	
-	// GET user 
-	@GetMapping("/{id}")
-	@PreAuthorize("hasAnyRole('SA','ADMIN')")
-	public ResponseEntity<CommonResponse<UserResponse>> findById(@PathVariable Long id) {
-		return ResponseEntity.ok(CommonResponse.from(ResponseCode.SUCCESS, userService.findUserById(id)));
+	@PreAuthorize("hasAnyRole('SUPER_ADMIN','SA','ADMIN')")
+	public ResponseEntity<CommonResponse<?>> getUsers(SearchUsersFilter filter) {
+
+		Object result = userService.searchUsers(filter);
+
+		return ResponseEntity.ok(
+				CommonResponse.success(ResponseCode.SUCCESS, result)
+		);
 	}
 
-	// GET user 
+	// ===============================
+	// ✅ GET BY ID
+	// ===============================
+	@GetMapping("/{id}")
+	@PreAuthorize("hasAnyRole('SUPER_ADMIN','SA','ADMIN')")
+	public ResponseEntity<CommonResponse<UserResponse>> findById(@PathVariable Long id) {
+
+		UserResponse user = userService.findUserById(id);
+
+		return ResponseEntity.ok(
+				CommonResponse.success(ResponseCode.SUCCESS, user)
+		);
+	}
+
+	// ===============================
+	// ✅ GET BY USER KEY
+	// ===============================
 	@GetMapping("/by-user-key/{userKey}")
-	@PreAuthorize("hasAnyRole('SA','ADMIN')")
-	public ResponseEntity<CommonResponse<UserResponse>> getUserByUserKey(@PathVariable UUID userKey) {
-		return ResponseEntity.ok(CommonResponse.from(ResponseCode.SUCCESS, userService.findUserByUserKey(userKey)));
-	}	
+	@PreAuthorize("hasAnyRole('SUPER_ADMIN','SA','ADMIN')")
+	public ResponseEntity<CommonResponse<UserResponse>> getUserByUserKey(
+			@PathVariable UUID userKey) {
+
+		UserResponse user = userService.findUserByUserKey(userKey);
+
+		return ResponseEntity.ok(
+				CommonResponse.success(ResponseCode.SUCCESS, user)
+		);
+	}
 }

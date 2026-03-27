@@ -1,11 +1,13 @@
 package com.algomeet.userservice.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
 import lombok.*;
 
 
 import java.math.BigDecimal;
 
+import java.time.LocalDate;
 import java.util.Locale;
 import java.util.UUID;
 
@@ -61,8 +63,10 @@ public class User {
     private String country;
     private String region;
     private String city;
-
-
+    @Enumerated(EnumType.STRING)
+    @Column(name = "gender")
+    private GENDER gender;
+    private Long dob;
 
     @Column(name = "is_email_verified", nullable = false)
     private boolean isEmailVerified = false;
@@ -87,7 +91,11 @@ public class User {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "role_id", insertable = false, updatable = false)
+    @JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
     private Role role;
+
+    @Column(name = "is_deleted", nullable = false)
+    private boolean isDeleted = false;
 
 
     @Column(name = "tenant_id", nullable = false, columnDefinition = "int default 0")

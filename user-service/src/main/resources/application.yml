@@ -7,6 +7,11 @@ spring:
 spring:
   application:
     name: user-service
+  servlet:
+    multipart:
+      enabled: true
+      max-file-size: 10MB
+      max-request-size: 10MB
   config:
     activate:
       on-profile: local
@@ -24,12 +29,13 @@ spring:
     properties:
       hibernate:
         dialect: org.hibernate.dialect.PostgreSQLDialect
+        jdbc.batch_size: 50
 
   security:
     oauth2:
       resourceserver:
         jwt:
-          secret-key: ${JWT_SECRET}
+          secret-key: Y0h4TkFxWkd6Um9TTktOVlFobU9naFN3SzY5cWhVY08=
   data:
     redis:
       host: localhost
@@ -43,11 +49,15 @@ server:
   port: 8082
 
 algomeet:
+  branding:
+    storage-path: /tmp/algomeet/branding     # dev safe path
+    logo-file-name: logo.png
+    public-url: /public/branding
   onboarding:
     default-password: ${ALGOMEET_ONBOARDING_DEFAULT_PASSWORD:Welcome@123}
   bootstrap:
     enabled: true
-    tenant-id: 1
+    tenant-id: 0
 
     admin:
       username: "superadmin"
@@ -55,6 +65,7 @@ algomeet:
       password: "Admin@123"
       firstName: "System"
       lastName: "Administrator"
+      departmentName: "IT System Admin"
       lang: "en"
   license:
     product-code: ALGOMEET
@@ -66,3 +77,7 @@ algomeet:
 logging:
   level:
     com.algomeet: DEBUG
+
+license:
+  refresh:
+    ms: 86400000   # 5 minutes

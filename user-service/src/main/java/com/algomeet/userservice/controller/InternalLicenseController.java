@@ -36,12 +36,12 @@ public class InternalLicenseController {
                     .body(new LicenseValidationResponse(false, "LICENSE_EXPIRED"));
         }
 
-        try {
-            seatService.assertSeatAvailable();
-        } catch (Exception ex) {
-            return ResponseEntity.status(402)
-                    .body(new LicenseValidationResponse(false, "SEAT_LIMIT_EXCEEDED"));
-        }
+//        try {
+//            seatService.assertSeatAvailable();
+//        } catch (Exception ex) {
+//            return ResponseEntity.status(402)
+//                    .body(new LicenseValidationResponse(false, "SEAT_LIMIT_EXCEEDED"));
+//        }
 
         return ResponseEntity.ok(new LicenseValidationResponse(true, "OK"));
     }

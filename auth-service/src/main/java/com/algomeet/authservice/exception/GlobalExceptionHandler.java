@@ -37,7 +37,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of(
                 "error", "UserAlreadyExists",
                 "code", code.getCode(),
-                "message", code.getDefaultMessage(),
+                "message", code.getMessage(),
                 "fields", fields,
                 "path", req.getRequestURI(),
                 "method", req.getMethod(),
@@ -126,7 +126,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of(
                 "error", "UserAlreadyExists",
                 "code", code.getCode(),
-                "message", code.getDefaultMessage(),
+                "message", code.getMessage(),
                 "fields", fields.isEmpty() ? List.of("unknown") : fields,
                 "path", req.getRequestURI(),
                 "method", req.getMethod(),
@@ -249,7 +249,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 "status", 401,
                 "error", "Unauthorized",
                 "code", ResponseCode.AUTH_FORGOT_INVALID_OTP.getCode(),
-                "message", ResponseCode.AUTH_FORGOT_INVALID_OTP.getDefaultMessage(),
+                "message", ResponseCode.AUTH_FORGOT_INVALID_OTP.getMessage(),
                 "path", req.getRequestURI(),
                 "method", req.getMethod(),
                 "timestamp", Instant.now().toString()
@@ -263,7 +263,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 "status", 401,
                 "error", "Unauthorized",
                 "code", ResponseCode.AUTH_FORGOT_EXPIRED_OTP.getCode(),
-                "message", ResponseCode.AUTH_FORGOT_EXPIRED_OTP.getDefaultMessage(),
+                "message", ResponseCode.AUTH_FORGOT_EXPIRED_OTP.getMessage(),
                 "path", req.getRequestURI(),
                 "method", req.getMethod(),
                 "timestamp", Instant.now().toString()
@@ -277,7 +277,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 "status", 429,
                 "error", "Too Many Requests",
                 "code", ResponseCode.AUTH_FORGOT_ATTEMPTS_EXCEEDED.getCode(),
-                "message", ResponseCode.AUTH_FORGOT_ATTEMPTS_EXCEEDED.getDefaultMessage(),
+                "message", ResponseCode.AUTH_FORGOT_ATTEMPTS_EXCEEDED.getMessage(),
                 "path", req.getRequestURI(),
                 "method", req.getMethod(),
                 "timestamp", Instant.now().toString()
@@ -291,7 +291,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 "status", 400,
                 "error", "Bad Request",
                 "code", ResponseCode.AUTH_FORGOT_CHANNEL_MISMATCH.getCode(),
-                "message", ResponseCode.AUTH_FORGOT_CHANNEL_MISMATCH.getDefaultMessage(),
+                "message", ResponseCode.AUTH_FORGOT_CHANNEL_MISMATCH.getMessage(),
                 "path", req.getRequestURI(),
                 "method", req.getMethod(),
                 "timestamp", Instant.now().toString()
@@ -309,7 +309,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 "status", 400,
                 "error", "Bad Request",
                 "code", ResponseCode.AUTH_FORGOT_INVALID_TICKET.getCode(),
-                "message", ResponseCode.AUTH_FORGOT_INVALID_TICKET.getDefaultMessage(),
+                "message", ResponseCode.AUTH_FORGOT_INVALID_TICKET.getMessage(),
                 "path", req.getRequestURI(),
                 "method", req.getMethod(),
                 "timestamp", Instant.now().toString()
@@ -327,7 +327,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 "status", 410,
                 "error", "Gone",
                 "code", ResponseCode.AUTH_FORGOT_EXPIRED_TICKET.getCode(),
-                "message", ResponseCode.AUTH_FORGOT_EXPIRED_TICKET.getDefaultMessage(),
+                "message", ResponseCode.AUTH_FORGOT_EXPIRED_TICKET.getMessage(),
                 "path", req.getRequestURI(),
                 "method", req.getMethod(),
                 "timestamp", Instant.now().toString()

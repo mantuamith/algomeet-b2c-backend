@@ -145,13 +145,13 @@ class MeetingControllerTest {
                 .andExpect(jsonPath("$.passwordEnabled").value(false))
                 .andReturn();
 
-        // Optional: log pretty response for debugging
-        String raw = result.getResponse().getContentAsString();
-        try {
-            String pretty = new com.fasterxml.jackson.databind.ObjectMapper()
-                    .readTree(raw).toPrettyString();
-            org.slf4j.LoggerFactory.getLogger(getClass()).info("BODY:\n{}", pretty);
-        } catch (Exception ignore) {}
+//        // Optional: log pretty response for debugging
+//        String raw = result.getResponse().getContentAsString();
+//        try {
+//            String pretty = new com.fasterxml.jackson.databind.ObjectMapper()
+//                    .readTree(raw).toPrettyString();
+//            org.slf4j.LoggerFactory.getLogger(getClass()).info("BODY:\n{}", pretty);
+//        } catch (Exception ignore) {}
     }
 
 
