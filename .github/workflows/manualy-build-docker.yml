@@ -46,7 +46,6 @@ jobs:
           if [ "${{ github.event.inputs.auth-service }}" == "true" ]; then SERVICES+=("\"auth-service\""); fi
           if [ "${{ github.event.inputs.meeting-service }}" == "true" ]; then SERVICES+=("\"meeting-service\""); fi
           if [ "${{ github.event.inputs.user-service }}" == "true" ]; then SERVICES+=("\"user-service\""); fi
-#          if [ "${{ github.event.inputs.media-service }}" == "true" ]; then SERVICES+=("\"media-service\""); fi
           
           # join with commas, not spaces
           SERVICES_JOINED=$(IFS=, ; echo "${SERVICES[*]}")
