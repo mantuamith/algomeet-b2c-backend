@@ -96,7 +96,7 @@ public class LicenseSeatService {
                 .expired(expired)
                 .whiteLabelEnabled(whiteLabelEnabled)
 
-                .organizationName(org != null ? org.getName() : null)
+                .organizationName(org != null ? org.getBrandName() : null)
                 .domainName(org != null ? org.getDomain() : null)
                 .supportEmail(org != null ? org.getSupportEmail() : null)
                 .logoUrl(org != null ? org.getLogoUrl() : null)

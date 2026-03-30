@@ -8,10 +8,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-import java.util.Collection;
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
+import java.util.*;
 
 public interface UserRepository extends JpaRepository<User, Long> {
     Optional<User> findByUsername(String username);
@@ -68,4 +65,13 @@ LEFT JOIN Department d ON d.id = ud.departmentId
     long countByIsDeletedFalse();
 
     boolean existsByEmailIgnoreCaseAndIsDeletedFalse(String email);
+
+    @Query("SELECT LOWER(u.email) FROM User u WHERE LOWER(u.email) IN :emails AND u.isDeleted = false")
+    Set<String> findExistingEmails(@Param("emails") Set<String> emails);
+
+    @Query("SELECT u.phone FROM User u WHERE u.phone IN :phones AND u.isDeleted = false")
+    Set<String> findExistingPhones(@Param("phones") Set<String> phones);
+
+    @Query("SELECT LOWER(u.username) FROM User u WHERE LOWER(u.username) IN :usernames AND u.isDeleted = false")
+    Set<String> findExistingUsernames(@Param("usernames") Set<String> usernames);
 }

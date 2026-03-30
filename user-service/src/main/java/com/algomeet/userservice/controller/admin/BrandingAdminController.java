@@ -1,10 +1,7 @@
 package com.algomeet.userservice.controller.admin;
 
 import com.algomeet.userservice.config.BrandingProperties;
-import com.algomeet.userservice.dto.ApiResponse;
-import com.algomeet.userservice.dto.BrandingResponse;
-import com.algomeet.userservice.dto.BrandingStatusResponse;
-import com.algomeet.userservice.dto.OrganizationSettings;
+import com.algomeet.userservice.dto.*;
 import com.algomeet.userservice.enums.ResponseCode;
 import com.algomeet.userservice.exception.LicenseException;
 import com.algomeet.userservice.license.LicenseSeatService;
@@ -49,11 +46,11 @@ public class BrandingAdminController {
         return ApiResponse.success(ResponseCode.SUCCESS, data);
     }
 
-    @PostMapping("/logo")
+    @PostMapping("/branding")
     @PreAuthorize("hasRole('SUPER_ADMIN')")
-    public ResponseEntity<ApiResponse<BrandingResponse>> uploadLogo(
-            @RequestParam(value = "file", required = false) MultipartFile file,
-            @RequestParam(value = "brandName", required = false) String brandName
+    public ResponseEntity<ApiResponse<BrandingResponse>> updateBranding(
+            @RequestPart(value = "file", required = false) MultipartFile file,
+            @RequestPart(value = "data", required = false) BrandingUpdateRequest request
     ) throws Exception {
 
         licenseGuard.assertLicenseActive();
@@ -65,27 +62,50 @@ public class BrandingAdminController {
         OrganizationSettings org = orgRepo.findTopByOrderByIdAsc()
                 .orElseThrow(() -> new RuntimeException("Org not initialized"));
 
-        // ✅ Track values to return
+        // ===============================
+        // CURRENT VALUES
+        // ===============================
         String logoUrl = org.getLogoUrl();
-        String finalBrandName = org.getBrandName();
+        String brandName = org.getBrandName();
 
-        // ✅ 1. Handle Logo Upload
+        // ===============================
+        // 1. LOGO UPDATE
+        // ===============================
         if (file != null && !file.isEmpty()) {
             logoUrl = brandingService.saveLogo(file);
             org.setLogoUrl(logoUrl);
         }
 
-        // ✅ 2. Handle Brand Name Update
-        if (brandName != null && !brandName.isBlank()) {
-            finalBrandName = brandName;
-            org.setBrandName(brandName);
+        // ===============================
+        // 2. FIELD UPDATES (SAFE PARTIAL UPDATE)
+        // ===============================
+        if (request != null) {
+
+            if (request.brandName() != null && !request.brandName().isBlank()) {
+                brandName = request.brandName();
+                org.setBrandName(brandName);
+            }
+
+            if (request.domain() != null && !request.domain().isBlank()) {
+                org.setDomain(request.domain());
+            }
+
+            if (request.supportEmail() != null && !request.supportEmail().isBlank()) {
+                org.setSupportEmail(request.supportEmail());
+            }
+
+            if (request.supportPhone() != null && !request.supportPhone().isBlank()) {
+                org.setSupportPhone(request.supportPhone());
+            }
         }
 
-        // ✅ Save once
+        // ===============================
+        // SAVE ONCE
+        // ===============================
         orgRepo.save(org);
 
         BrandingResponse response =
-                new BrandingResponse(logoUrl, finalBrandName);
+                new BrandingResponse(logoUrl, brandName);
 
         return ResponseEntity.ok(
                 ApiResponse.success(ResponseCode.BRANDING_UPLOAD_SUCCESS, response)

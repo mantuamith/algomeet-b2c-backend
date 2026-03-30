@@ -30,7 +30,7 @@ public class SystemBootstrap implements CommandLineRunner {
     @Override
     public void run(String... args) {
 
-        if (!bootstrap.isEnabled()) {
+       if (!bootstrap.isEnabled()) {
             log.info("Bootstrap disabled.");
             return;
         }
@@ -96,10 +96,12 @@ public class SystemBootstrap implements CommandLineRunner {
                 org -> log.info("✔ Organization already initialized"),
                 () -> {
                     OrganizationSettings org = new OrganizationSettings();
-                    org.setName("Algomeet");
+                    org.setBrandName("Algomeet"); // ✅ updated
                     org.setDomain("localhost");
                     org.setSupportEmail("support@algomeet.local");
+                    org.setSupportPhone(null);
                     org.setLogoUrl(null);
+
                     orgRepo.save(org);
                     log.info("✔ Organization initialized");
                 }
