@@ -12,10 +12,11 @@ public class OrganizationSettings {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    private String name;
+
+    private String brandName;
+
     private String domain;
     private String supportEmail;
     private String supportPhone;
-    private String brandName;
     private String logoUrl;
 }
