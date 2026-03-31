@@ -17,5 +17,10 @@
             <username>sonaialgoframe</username>
             <password>SONAI_PACKAGE_REGISTRY_TOKEN</password>
         </server>
+        <server>
+            <id>github-lvm</id>
+            <username>sonaialgoframe</username>
+            <password>SONAI_PACKAGE_REGISTRY_TOKEN</password>
+        </server>
     </servers>
 </settings>
