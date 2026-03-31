@@ -50,7 +50,7 @@ public class MeetingController implements MeetingControllerDoc  {
     @PostMapping(value = "/create")
     public ResponseEntity<MeetingResponse<MeetingDto>> createMeeting(@RequestBody MeetingRequest request) {
         var created = meetingService.createMeeting(currentUser(), request);
-        return ResponseEntity.ok(MeetingResponse.success(ResponseCodes.SUCCESS, i18n("meeting.created"), mapper.toDto(created)));
+        return ResponseEntity.ok(MeetingResponse.success(ResponseCodes.SUCCESS, i18n("meeting.created.success"), mapper.toDto(created)));
     }
 
     @GetMapping("/{id}")
