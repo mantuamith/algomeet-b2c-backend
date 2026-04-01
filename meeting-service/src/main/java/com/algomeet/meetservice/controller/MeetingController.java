@@ -25,7 +25,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.Duration;
-import java.util.List;
+import java.time.Instant;import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
@@ -154,7 +154,7 @@ public class MeetingController implements MeetingControllerDoc  {
                             existing.ifPresent(t -> tokenRegistry.revoke(m.getId(), guestKey));
 
                             var gen = algomeetJwtService.generateForMeeting(
-                                    m, guestKey, (req.name() == null ? "" : req.name().trim()), null, false);
+                                    m, guestKey, (req.name() == null ? "" : req.name().trim()), null, false, Duration.between(m.getMeetingStartTime(), m.getMeetingEndTime()));
 
                             tokenRegistry.save(m.getId(), guestKey, gen.token(), Duration.ofSeconds(300));
                             var dto = mapper.toDto(m);
@@ -180,7 +180,7 @@ public class MeetingController implements MeetingControllerDoc  {
                     existing.ifPresent(t -> tokenRegistry.revoke(m.getId(), guestKey));
 
                     var gen = algomeetJwtService.generateForMeeting(
-                            m, guestKey, (req.name() == null ? "" : req.name().trim()), null, false);
+                            m, guestKey, (req.name() == null ? "" : req.name().trim()), null, false, Duration.between(m.getMeetingStartTime(), m.getMeetingEndTime()));
 
                     tokenRegistry.save(m.getId(), guestKey, gen.token(), Duration.ofSeconds(300));
 
@@ -276,7 +276,7 @@ public class MeetingController implements MeetingControllerDoc  {
             var reused = new AlgomeetJwtService.GeneratedAlgomeetToken(
                     existingOpt.get(),
                     m.getRoom() != null ? m.getRoom().getRoomId() : null,
-                    java.time.Instant.now().plusSeconds(300), // best-effort exp window
+                    Instant.now().plusSeconds(Duration.between(m.getMeetingStartTime(), m.getMeetingEndTime()).toSeconds()), // best-effort exp window
                     "reused"
             );
             return ResponseEntity.ok(MeetingResponse.success(
@@ -287,9 +287,9 @@ public class MeetingController implements MeetingControllerDoc  {
 
         // Mint fresh JWT (host becomes moderator)
         var gen = algomeetJwtService.generateForMeeting(
-                m, userId, display, /*avatar*/ null, /*moderator*/ isHost);
+                m, userId, display, /*avatar*/ null, /*moderator*/ isHost,Duration.between(m.getMeetingStartTime(), m.getMeetingEndTime()));
 
-        tokenRegistry.save(m.getId(), userId, gen.token(), java.time.Duration.ofMinutes(5));
+        tokenRegistry.save(m.getId(), userId, gen.token(), Duration.between(m.getMeetingStartTime(), m.getMeetingEndTime()));
 
         return ResponseEntity.ok(MeetingResponse.success(
                 ResponseCodes.MEETING_JOINED_SUCCESS, "You can join now.",
@@ -342,9 +342,9 @@ public class MeetingController implements MeetingControllerDoc  {
                             existing.ifPresent(t -> tokenRegistry.revoke(m.getId(), guestKey));
 
                             var gen = algomeetJwtService.generateForMeeting(
-                                    m, guestKey, (req.name() == null ? "" : req.name().trim()), null, false);
+                                    m, guestKey, (req.name() == null ? "" : req.name().trim()), null, false, Duration.between(m.getMeetingStartTime(), m.getMeetingEndTime()));
 
-                            tokenRegistry.save(m.getId(), guestKey, gen.token(), Duration.ofSeconds(300));
+                            tokenRegistry.save(m.getId(), guestKey, gen.token(), Duration.between(m.getMeetingStartTime(), m.getMeetingEndTime()));
                             var dto = mapper.toDto(m);
                             return ResponseEntity.ok(MeetingResponse.success(
                                     ResponseCodes.MEETING_JOINED_SUCCESS, "You can join now.",
@@ -368,9 +368,9 @@ public class MeetingController implements MeetingControllerDoc  {
                     existing.ifPresent(t -> tokenRegistry.revoke(m.getId(), guestKey));
 
                     var gen = algomeetJwtService.generateForMeeting(
-                            m, guestKey, (req.name() == null ? "" : req.name().trim()), null, false);
+                            m, guestKey, (req.name() == null ? "" : req.name().trim()), null, false, Duration.between(m.getMeetingStartTime(), m.getMeetingEndTime()));
 
-                    tokenRegistry.save(m.getId(), guestKey, gen.token(), Duration.ofSeconds(300));
+                    tokenRegistry.save(m.getId(), guestKey, gen.token(), Duration.between(m.getMeetingStartTime(), m.getMeetingEndTime()));
 
                     var dto = mapper.toDto(m);
                     return ResponseEntity.ok(MeetingResponse.success(
