@@ -13,7 +13,7 @@ import org.springframework.stereotype.Service;
 
 import java.security.Key;
 import java.time.Duration;
-import java.time.Duration;import java.time.Instant;
+import java.time.Instant;
 import java.util.Base64;
 import java.util.Date;
 import java.util.LinkedHashMap;
@@ -64,9 +64,17 @@ public class AlgomeetJwtService {
         if (email != null && !email.isBlank())             userCtx.put("email", email);
         userCtx.put("affiliation", moderator ? "owner" : "member");
 
+        Map<String, Object> featuresCtx = new LinkedHashMap<>();
+        if (props.getFeatures() != null && !props.getFeatures().isEmpty()) {
+            featuresCtx.putAll(props.getFeatures());
+        }
+
         // ---- context ----
         Map<String, Object> context = new LinkedHashMap<>();
         context.put("user", userCtx);
+        if (!featuresCtx.isEmpty()) {
+            context.put("features", featuresCtx);
+        }
         context.put("sdkversion", 1);
 
         // ---- JWT ----
