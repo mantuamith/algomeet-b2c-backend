@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import com.algomeet.authservice.dto.AdminPasswordResetResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
@@ -48,4 +49,15 @@ public class UserService {
 		UserResponse resp = userClient.findUserByUserKey(userKey);		
 		return resp;
 	}
+
+    public AdminPasswordResetResponse resetPasswordToDefault(Long id) {
+        UserResponse user = userClient.resetPasswordToDefault(id);
+
+        return AdminPasswordResetResponse.builder()
+                .userId(user.getId())
+                .username(user.getUsername())
+                .email(user.getEmail())
+                .passwordResetRequired(Boolean.TRUE.equals(user.getPasswordResetRequired()))
+                .build();
+    }
 }

@@ -1,16 +1,14 @@
 package com.algomeet.authservice.dto;
 
-import com.algomeet.authservice.enums.DeviceType;
 import jakarta.validation.constraints.NotBlank;
 import lombok.Data;
 
 @Data
 public class ForgotPasswordVerifyRequest {
     @NotBlank
-    private String login;        // email or phone (or username -> resolves to email)
+    private String login;
     @NotBlank
-    private String code;         // OTP from email/SMS
+    private String securityQuestionId;
     @NotBlank
-    private String deviceId;
-    private DeviceType deviceType;
+    private String answer;
 }

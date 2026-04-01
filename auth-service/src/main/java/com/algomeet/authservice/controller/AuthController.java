@@ -23,6 +23,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
@@ -40,6 +41,7 @@ public class AuthController implements AuthControllerDoc{
     private final JwtUtil jwtUtil;
     private final AuthProperties props;
     private final UserLookupService userLookupService;
+    private final ForgotPasswordService forgotPasswordService;
 
     private final LoginPolicyResolver loginPolicyResolver;
 
@@ -105,6 +107,54 @@ public class AuthController implements AuthControllerDoc{
 
         authService.completeFirstLoginReset(request);
 
+        return ResponseEntity.ok(
+                AuthResponse.success(
+                        ResponseCode.AUTH_PASSWORD_RESET_SUCCESS,
+                        null
+                )
+        );
+    }
+
+    @PostMapping("/change-password")
+    public ResponseEntity<AuthResponse> changePassword(
+            Authentication authentication,
+            @Valid @RequestBody ChangePasswordRequest request
+    ) {
+        authService.changePassword(authentication.getName(), request);
+
+        return ResponseEntity.ok(
+                AuthResponse.success(
+                        ResponseCode.AUTH_PASSWORD_CHANGE_SUCCESS,
+                        null
+                )
+        );
+    }
+
+    @PostMapping("/password/forgot/init")
+    public ResponseEntity<CommonResponse<ForgotPasswordInitResponse>> forgotPasswordInit(
+            @Valid @RequestBody ForgotPasswordInitRequest request
+    ) {
+        ForgotPasswordInitResponse response = forgotPasswordService.init(request);
+        return ResponseEntity.ok(
+                CommonResponse.success(ResponseCode.AUTH_FORGOT_INIT_SUCCESS, response)
+        );
+    }
+
+    @PostMapping("/password/forgot/verify")
+    public ResponseEntity<CommonResponse<ForgotPasswordVerifyResponse>> forgotPasswordVerify(
+            @Valid @RequestBody ForgotPasswordVerifyRequest request
+    ) {
+        ForgotPasswordVerifyResponse response = forgotPasswordService.verify(request);
+        return ResponseEntity.ok(
+                CommonResponse.success(ResponseCode.AUTH_FORGOT_VERIFY_SUCCESS, response)
+        );
+    }
+
+    @PostMapping("/password/forgot/reset")
+    public ResponseEntity<AuthResponse> forgotPasswordReset(
+            @Valid @RequestBody ForgotPasswordResetRequest request
+    ) {
+        forgotPasswordService.reset(request);
         return ResponseEntity.ok(
                 AuthResponse.success(
                         ResponseCode.AUTH_PASSWORD_RESET_SUCCESS,
@@ -353,7 +403,4 @@ public class AuthController implements AuthControllerDoc{
     private String maskEmail(String e){ return e==null?"":e.replaceAll("(^.).*(@.*$)","$1***$2"); }
     private String maskPhone(String p){ return p==null?"":p.replaceAll(".(?=.{2})","*"); }
 }
-
-
-
 

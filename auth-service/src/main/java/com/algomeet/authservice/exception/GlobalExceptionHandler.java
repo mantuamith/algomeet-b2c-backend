@@ -284,6 +284,21 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         ));
     }
 
+    @ExceptionHandler(InvalidCurrentPasswordException.class)
+    public ResponseEntity<Map<String, Object>> handleInvalidCurrentPassword(
+            InvalidCurrentPasswordException ex, HttpServletRequest req) {
+        log.warn("401 Invalid current password path={} method={}", req.getRequestURI(), req.getMethod());
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of(
+                "status", 401,
+                "error", "Unauthorized",
+                "code", ResponseCode.AUTH_INVALID_CURRENT_PASSWORD.getCode(),
+                "message", ResponseCode.AUTH_INVALID_CURRENT_PASSWORD.getMessage(),
+                "path", req.getRequestURI(),
+                "method", req.getMethod(),
+                "timestamp", Instant.now().toString()
+        ));
+    }
+
     @ExceptionHandler(OtpChannelMismatchException.class)
     public ResponseEntity<Map<String, Object>> handleOtpChannelMismatch(OtpChannelMismatchException ex, HttpServletRequest req) {
         log.warn("400 OTP channel mismatch path={} method={}", req.getRequestURI(), req.getMethod());
