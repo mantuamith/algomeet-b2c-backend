@@ -5,9 +5,11 @@ import com.algomeet.userservice.dto.UserDto;
 import com.algomeet.userservice.enums.ResponseCode;
 import com.algomeet.userservice.dto.UserRequest;
 import com.algomeet.userservice.dto.UserResponse;
+import com.algomeet.userservice.config.OnboardingProperties;
 import com.algomeet.userservice.model.*;
 import com.algomeet.userservice.repository.*;
 
+import com.algomeet.userservice.exception.ResourceNotFoundException;
 import com.algomeet.userservice.service.UserQueryService;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.transaction.Transactional;
@@ -16,6 +18,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.*;
@@ -32,6 +35,8 @@ public class UserController {
     private final UserDepartmentRepository userDepartmentRepository;
     private final DepartmentRepository departmentRepository;
     private final UserQueryService userQueryService;
+    private final PasswordEncoder passwordEncoder;
+    private final OnboardingProperties onboardingProperties;
 
 
     // ---------------- CREATE USER ----------------
@@ -134,6 +139,23 @@ public class UserController {
         user.setPassword(passwordHash); // already BCrypted by auth-service
         userRepository.save(user);
         return ResponseEntity.ok().build();
+    }
+
+    @PutMapping("/{id}/password/reset-default")
+    public ResponseEntity<UserResponse> resetPasswordToDefault(@PathVariable Long id) {
+
+        User user = userRepository.findById(id)
+                .filter(u -> !u.isDeleted())
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+
+        user.setPassword(passwordEncoder.encode(onboardingProperties.getDefaultPassword()));
+        user.setPasswordResetRequired(true);
+        user.setActiveDeviceId(null);
+        user.setActiveSessionId(null);
+
+        userRepository.save(user);
+
+        return ResponseEntity.ok(new UserResponse(user));
     }
 
     @GetMapping("/lookup/exact")

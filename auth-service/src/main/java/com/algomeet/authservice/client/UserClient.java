@@ -40,6 +40,9 @@ public interface UserClient {
     @PutMapping("/internal/users/{id}/password")
     void updatePassword(@PathVariable("id") Long id, @RequestParam("passwordHash") String passwordHash);
 
+    @PutMapping("/internal/users/{id}/password/reset-default")
+    UserResponse resetPasswordToDefault(@PathVariable("id") Long id);
+
 
     @GetMapping("/internal/users/lookup")
     UserResponse getUserByLogin(@RequestParam("login") String login);
@@ -96,4 +99,3 @@ public interface UserClient {
     void activateAfterReset(@PathVariable("id") Long id);
 
 }
-

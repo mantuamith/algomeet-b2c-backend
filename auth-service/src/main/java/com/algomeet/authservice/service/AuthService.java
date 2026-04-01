@@ -3,9 +3,11 @@ package com.algomeet.authservice.service;
 import com.algomeet.authservice.client.SubscriptionClient;
 import com.algomeet.authservice.client.UserClient;
 import com.algomeet.authservice.dto.AuthResponse;
+import com.algomeet.authservice.dto.ChangePasswordRequest;
 import com.algomeet.authservice.dto.FirstPasswordResetRequest;
 import com.algomeet.authservice.dto.LicenseValidationResponse;
 import com.algomeet.authservice.dto.UserResponse;
+import com.algomeet.authservice.exception.InvalidCurrentPasswordException;
 import com.algomeet.authservice.session.SidCache;
 import com.algomeet.authservice.token.RefreshTokenStore;
 import com.algomeet.authservice.util.JwtUtil;
@@ -13,8 +15,10 @@ import com.algomeet.authservice.enums.ResponseCode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Locale;
 import java.util.Map;
@@ -158,6 +162,26 @@ public class AuthService {
         userClient.updatePassword(user.getId(), hash);
 
         userClient.activateAfterReset(user.getId());
+    }
+
+    public void changePassword(String login, ChangePasswordRequest req) {
+        if (req.getCurrentPassword().equals(req.getNewPassword())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "New password must be different from current password");
+        }
+
+        UserResponse user = userClient.getUserByLogin(normalize(login));
+
+        if (user == null || user.getPassword() == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found");
+        }
+
+        if (!passwordEncoder.matches(req.getCurrentPassword(), user.getPassword())) {
+            throw new InvalidCurrentPasswordException("Current password is incorrect");
+        }
+
+        String hash = passwordEncoder.encode(req.getNewPassword());
+        userClient.updatePassword(user.getId(), hash);
     }
 
 

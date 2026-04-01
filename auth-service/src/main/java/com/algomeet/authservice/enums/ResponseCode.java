@@ -42,6 +42,8 @@ public enum ResponseCode {
     AUTH_FORGOT_CHANNEL_MISMATCH("AUTH_FORGOT_CHANNEL_MISMATCH", "auth.forgot-channel-mismatch", 400),
     AUTH_FORGOT_INVALID_TICKET("AUTH_FORGOT_INVALID_TICKET", "auth.forgot-invalid-ticket", 400),
     AUTH_FORGOT_EXPIRED_TICKET("AUTH_FORGOT_EXPIRED_TICKET", "auth.forgot-expired-ticket", 400),
+    AUTH_FORGOT_INIT_SUCCESS("AUTH_FORGOT_INIT_SUCCESS", "auth.forgot-init-success", 200),
+    AUTH_FORGOT_VERIFY_SUCCESS("AUTH_FORGOT_VERIFY_SUCCESS", "auth.forgot-verify-success", 200),
     AUTH_PASSWORD_RESET_REQUIRED("AUTH_PASSWORD_RESET_REQUIRED", "auth.password-reset-required", 403),
 
     AUTH_SESSION_REVOKED("AUTH_SESSION_REVOKED", "auth.session.revoked", 401),
@@ -49,6 +51,9 @@ public enum ResponseCode {
 
     AUTH_DUPLICATE_PHONE("AUTH_DUPLICATE_PHONE", "auth.duplicate-phone", 409),
     AUTH_PASSWORD_RESET_SUCCESS("AUTH_PASSWORD_RESET_SUCCESS", "auth.password-reset-success", 200),
+    AUTH_PASSWORD_CHANGE_SUCCESS("AUTH_PASSWORD_CHANGE_SUCCESS", "auth.password-change-success", 200),
+    AUTH_INVALID_CURRENT_PASSWORD("AUTH_INVALID_CURRENT_PASSWORD", "auth.invalid-current-password", 401),
+    AUTH_ADMIN_PASSWORD_RESET_SUCCESS("AUTH_ADMIN_PASSWORD_RESET_SUCCESS", "auth.admin-password-reset-success", 200),
 
     // ================= Profile =================
     SUCCESS("SUCCESS", "success", 200),

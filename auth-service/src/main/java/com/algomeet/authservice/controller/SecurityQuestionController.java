@@ -31,7 +31,7 @@ public class SecurityQuestionController implements SecurityQuestionControllerDoc
     // ✅ CREATE
     // ===============================
     @PostMapping
-    @PreAuthorize("hasAnyRole('SA','ADMIN')")
+    @PreAuthorize("hasAnyRole('SA','ADMIN','SUPER_ADMIN')")
     public ResponseEntity<CommonResponse<SecurityQuestionResponse>> create(
             @Valid @RequestBody SecurityQuestionRequest request) {
 
@@ -76,7 +76,7 @@ public class SecurityQuestionController implements SecurityQuestionControllerDoc
     // ✅ UPDATE
     // ===============================
     @PutMapping("/{id}")
-    @PreAuthorize("hasAnyRole('SA','ADMIN')")
+    @PreAuthorize("hasAnyRole('SA','ADMIN','SUPER_ADMIN')")
     public ResponseEntity<CommonResponse<SecurityQuestionResponse>> update(
             @PathVariable String id,
             @RequestBody SecurityQuestionRequest request) {
@@ -92,6 +92,7 @@ public class SecurityQuestionController implements SecurityQuestionControllerDoc
     // ✅ DELETE
     // ===============================
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasAnyRole('SA','ADMIN','SUPER_ADMIN')")
     public ResponseEntity<CommonResponse<?>> delete(@PathVariable String id) {
 
         securityQuestionService.delete(id);

@@ -8,6 +8,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import com.algomeet.authservice.controller.swagger.UserControllerDoc;
+import com.algomeet.authservice.dto.AdminPasswordResetResponse;
 import com.algomeet.authservice.dto.CommonResponse;
 import com.algomeet.authservice.dto.SearchUsersFilter;
 import com.algomeet.authservice.dto.UserResponse;
@@ -66,4 +67,16 @@ public class UserController implements UserControllerDoc {
 				CommonResponse.success(ResponseCode.SUCCESS, user)
 		);
 	}
+
+    @PutMapping("/{id}/reset-password")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','SA','ADMIN')")
+    public ResponseEntity<CommonResponse<AdminPasswordResetResponse>> resetPasswordToDefault(
+            @PathVariable Long id) {
+
+        AdminPasswordResetResponse response = userService.resetPasswordToDefault(id);
+
+        return ResponseEntity.ok(
+                CommonResponse.success(ResponseCode.AUTH_ADMIN_PASSWORD_RESET_SUCCESS, response)
+        );
+    }
 }

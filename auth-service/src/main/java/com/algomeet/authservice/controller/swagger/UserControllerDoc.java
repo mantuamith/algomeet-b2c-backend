@@ -6,6 +6,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.PathVariable;
 
+import com.algomeet.authservice.dto.AdminPasswordResetResponse;
 import com.algomeet.authservice.dto.CommonResponse;
 import com.algomeet.authservice.dto.SearchUsersFilter;
 import com.algomeet.authservice.dto.UserResponse;
@@ -63,4 +64,17 @@ public interface UserControllerDoc {
     public ResponseEntity<CommonResponse<UserResponse>> getUserByUserKey(
             @Parameter(description = "UUID user key", example = "550e8400-e29b-41d4-a716-446655440000")
             @PathVariable UUID userKey);
+
+    @Operation(
+        summary = "Reset user password to default",
+        description = "Resets a user's password to the configured default password. Allowed for SUPER_ADMIN and ADMIN roles.",
+        responses = {
+            @ApiResponse(responseCode = "200", description = "Password reset successfully",
+                content = @Content(schema = @Schema(implementation = CommonResponse.class))),
+            @ApiResponse(responseCode = "404", description = "User not found"),
+            @ApiResponse(responseCode = "403", description = "Forbidden - Insufficient permissions")
+        }
+    )
+    public ResponseEntity<CommonResponse<AdminPasswordResetResponse>> resetPasswordToDefault(
+            @Parameter(description = "User ID", example = "1001") @PathVariable Long id);
 }
