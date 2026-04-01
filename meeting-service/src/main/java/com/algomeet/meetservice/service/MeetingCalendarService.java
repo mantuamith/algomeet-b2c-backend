@@ -81,7 +81,7 @@ public class MeetingCalendarService {
             sb.append("AlgoMeet meeting invitation");
         }
         sb.append("\\n\\nJoin URL: ").append(joinUrl);
-        if (Boolean.TRUE.equals(meeting.isPasswordEnabled())) {
+        if (meeting.isPasswordEnabled()) {
             sb.append("\\nPasscode required to join");
         }
         return sb.toString();

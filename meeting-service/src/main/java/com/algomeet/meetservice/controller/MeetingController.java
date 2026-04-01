@@ -28,7 +28,8 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.Duration;
-import java.time.Instant;import java.util.List;
+import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
@@ -110,7 +111,7 @@ public class MeetingController implements MeetingControllerDoc  {
             return ResponseEntity.status(HttpStatus.FORBIDDEN)
                     .body(MeetingResponse.error(ResponseCodes.MEETING_ACCESS_DENIED, i18n("meeting_access_denied"), HttpStatus.FORBIDDEN.value()));
         } catch (Exception e) {
-            log.error("GetMeeting error: id={}, user={}, ex={}", id, maskEmail(email), e.toString(), e);
+            log.error("GetMeeting error: id={}, user={}, ex={}", id, maskEmail(email), e, e);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body(MeetingResponse.error(ResponseCodes.INTERNAL_ERROR, i18n("meeting_internal_error"), HttpStatus.INTERNAL_SERVER_ERROR.value()));
         }
@@ -151,6 +152,7 @@ public class MeetingController implements MeetingControllerDoc  {
                         ? req.userKey()
                         : GuestIdentity.resolve(request, response);
 
+        assert req != null;
         return (ResponseEntity<?>) meetingService.getOpenMeetingById(id, req.token())
                 .map(m -> {
                     if (m.getStatus() == MeetingStatus.COMPLETED) {
@@ -237,8 +239,7 @@ public class MeetingController implements MeetingControllerDoc  {
         var mOpt = meetingService.getMeetingById(id, email, token);
         var m = mOpt.get();
         boolean isHost = email.equalsIgnoreCase(m.getHostEmail());
-        boolean isAttendee = m.getAttendees() != null && m.getAttendees().stream()
-                .anyMatch(a -> a.equalsIgnoreCase(email));
+
 
         if ((token == null || token.isBlank()) && (password == null || password.isBlank())) {
             return ResponseEntity.ok(MeetingResponse.success(
@@ -608,7 +609,6 @@ public class MeetingController implements MeetingControllerDoc  {
         log.info("EditMeeting request: id={}, by={}", id, maskEmail(email));
         try {
             var updated = meetingService.updateMeeting(email, id, request);
-            var dto =  mapper.toDto(updated);
             log.info("EditMeeting success: id={}", id);
             return ResponseEntity.ok(MeetingResponse.success("SUCCESS", i18n("meeting.update.success"), updated));
         } catch (AccessDeniedException ade) {
@@ -620,7 +620,7 @@ public class MeetingController implements MeetingControllerDoc  {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                     .body(MeetingResponse.error("BAD_REQUEST", iae.getMessage(), HttpStatus.BAD_REQUEST.value()));
         } catch (Exception e) {
-            log.error("EditMeeting error: id={}, ex={}", id, e.toString(), e);
+            log.error("EditMeeting error: id={}, ex={}", id, e, e);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body(MeetingResponse.error("INTERNAL_ERROR", i18n("meeting.update.unexpected-error"), HttpStatus.INTERNAL_SERVER_ERROR.value()));
         }
@@ -644,7 +644,7 @@ public class MeetingController implements MeetingControllerDoc  {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                     .body(MeetingResponse.error("BAD_REQUEST", iae.getMessage(), HttpStatus.BAD_REQUEST.value()));
         } catch (Exception e) {
-            log.error("DeleteMeeting error: id={}, ex={}", id, e.toString(), e);
+            log.error("DeleteMeeting error: id={}, ex={}", id, e, e);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body(MeetingResponse.error(ResponseCodes.INTERNAL_ERROR, "Unexpected error while deleting meeting", HttpStatus.INTERNAL_SERVER_ERROR.value()));
         }
