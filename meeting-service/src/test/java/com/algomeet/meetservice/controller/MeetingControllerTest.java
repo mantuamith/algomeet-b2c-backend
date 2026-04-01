@@ -1,8 +1,6 @@
 package com.algomeet.meetservice.controller;
 
-import com.algomeet.meetservice.Dto.MeetingDto;
 import com.algomeet.meetservice.Dto.MeetingRequest;
-import com.algomeet.meetservice.Dto.RoomDto;
 import com.algomeet.meetservice.client.UserDirectoryClient;
 import com.algomeet.meetservice.config.JwtAuthenticationFilter;
 import com.algomeet.meetservice.config.LinkProps;
@@ -22,7 +20,6 @@ import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -34,6 +31,7 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Optional;
 
@@ -264,7 +262,7 @@ class MeetingControllerTest {
 
         when(meetingService.getOpenMeetingById("241001000005", "abc")).thenReturn(Optional.of(m));
         when(tokenRegistry.getIfActive(eq("241001000005"), anyString())).thenReturn(Optional.empty());
-        when(algomeetJwtService.generateForMeeting(eq(m), anyString(), any(), isNull(), eq(false)))
+        when(algomeetJwtService.generateForMeeting(eq(m), anyString(), any(), isNull(), eq(false), Duration.between(m.getMeetingStartTime(), m.getMeetingEndTime())))
                 .thenReturn(new AlgomeetJwtService.GeneratedAlgomeetToken(
                         "jwt-token", m.getRoom().getRoomId(), Instant.now().plusSeconds(300), "jti-1"
                 ));

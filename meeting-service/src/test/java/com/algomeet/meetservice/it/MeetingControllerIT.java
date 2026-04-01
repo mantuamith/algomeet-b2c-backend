@@ -29,12 +29,12 @@ import org.springframework.test.web.servlet.MockMvc;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Optional;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 
 
 import static org.mockito.ArgumentMatchers.*;
@@ -99,7 +99,7 @@ class MeetingControllerIT {
             .thenReturn(Optional.of(meeting(MEETING_ID, ROOM_ID, HOST, TOKEN, MeetingStatus.STARTED)));
 
     // App participant (logged in) joins -> mints JWT “jwt-app”
-    when(algomeetJwtService.generateForMeeting(any(Meeting.class), anyString(), any(), isNull(), eq(false)))
+    when(algomeetJwtService.generateForMeeting(any(Meeting.class), anyString(), any(), isNull(), eq(false), isA(Duration.class)))
             .thenReturn(new AlgomeetJwtService.GeneratedAlgomeetToken("jwt-app", ROOM_ID, Instant.now().plusSeconds(300), "jti-app"));
 
     mvc.perform(get("/api/meetings/open/{id}", MEETING_ID)
@@ -111,7 +111,7 @@ class MeetingControllerIT {
             .andExpect(jsonPath("$.data.algomeetToken").value("jwt-app"));
 
     // Guest-by-link (anonymous) joins -> mints JWT “jwt-guest”
-    when(algomeetJwtService.generateForMeeting(any(Meeting.class), anyString(), any(), isNull(), eq(false)))
+    when(algomeetJwtService.generateForMeeting(any(Meeting.class), anyString(), any(), isNull(), eq(false), isA(Duration.class)))
             .thenReturn(new AlgomeetJwtService.GeneratedAlgomeetToken("jwt-guest", ROOM_ID, Instant.now().plusSeconds(300), "jti-guest"));
 
     mvc.perform(get("/api/meetings/open/{id}", MEETING_ID)
