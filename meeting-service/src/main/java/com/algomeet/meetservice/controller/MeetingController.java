@@ -9,6 +9,7 @@ import com.algomeet.meetservice.model.MeetingStatus;
 import com.algomeet.meetservice.security.AlgomeetMeetingTokenRegistry;
 import com.algomeet.meetservice.security.GuestIdentity;
 import com.algomeet.meetservice.service.AlgomeetJwtService;
+import com.algomeet.meetservice.service.MeetingCalendarService;
 import com.algomeet.meetservice.service.MeetingService;
 import static com.algomeet.meetservice.util.MessageUtil.i18n;
 
@@ -19,6 +20,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -44,6 +47,7 @@ public class MeetingController implements MeetingControllerDoc  {
 
     private final AlgomeetJwtService algomeetJwtService;
     private final AlgomeetMeetingTokenRegistry tokenRegistry;
+    private final MeetingCalendarService meetingCalendarService;
 
     private final  MeetingMapper mapper;
 
@@ -110,6 +114,27 @@ public class MeetingController implements MeetingControllerDoc  {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body(MeetingResponse.error(ResponseCodes.INTERNAL_ERROR, i18n("meeting_internal_error"), HttpStatus.INTERNAL_SERVER_ERROR.value()));
         }
+    }
+
+    @GetMapping("/{id}/calendar")
+    public ResponseEntity<byte[]> downloadCalendarInvite(
+            @PathVariable String id,
+            @RequestParam(required = false) String token) {
+
+        String email = currentUser();
+        var meetingOpt = meetingService.getMeetingById(id, email, token);
+        if (meetingOpt.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
+
+        Meeting meeting = meetingOpt.get();
+        String ics = meetingCalendarService.generate(meeting);
+        String filename = ("meeting-" + meeting.getId() + ".ics").replaceAll("[^A-Za-z0-9._-]", "_");
+
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
+                .contentType(MediaType.parseMediaType("text/calendar; charset=UTF-8"))
+                .body(ics.getBytes(java.nio.charset.StandardCharsets.UTF_8));
     }
 
     /** Unified open join endpoint: validates password for non-hosts, mints JWT. */
