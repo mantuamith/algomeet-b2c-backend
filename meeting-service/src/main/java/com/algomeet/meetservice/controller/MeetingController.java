@@ -120,7 +120,11 @@ public class MeetingController implements MeetingControllerDoc  {
             HttpServletRequest request,
             HttpServletResponse response
     ) {
-        final String guestKey = GuestIdentity.resolve(request, response);
+        //final String guestKey = GuestIdentity.resolve(request, response);
+        final String guestKey =
+                (req != null && req.userKey() != null && !req.userKey().isBlank())
+                        ? req.userKey()
+                        : GuestIdentity.resolve(request, response);
 
         return (ResponseEntity<?>) meetingService.getOpenMeetingById(id, req.token())
                 .map(m -> {
