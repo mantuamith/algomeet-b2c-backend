@@ -6,7 +6,7 @@ package com.algomeet.meetservice.Dto;
 public final class ResponseCodes {
     private ResponseCodes() {
     }
-
+    public static final String MEETING_NOT_FOUND = "MEETING_NOT_FOUND";
     public static final String PASSWORD_REQUIRED = "PASSWORD_REQUIRED";
     public static final String PASSWORD_INCORRECT = "PASSWORD_INCORRECT";
     public static final String TOKEN_REQUIRED = "TOKEN_REQUIRED";
