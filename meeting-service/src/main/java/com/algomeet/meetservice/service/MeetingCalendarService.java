@@ -42,7 +42,7 @@ public class MeetingCalendarService {
         lines.add("DTEND:" + formatInstant(end));
         lines.add("SUMMARY:" + escapeText(defaultString(meeting.getMeetingName(), "AlgoMeet Meeting")));
         lines.add("DESCRIPTION:" + escapeText(buildDescription(meeting, joinUrl)));
-        lines.add("LOCATION:" + escapeText(joinUrl));
+        lines.add("LOCATION:" + escapeText("Online"));
         lines.add("URL:" + escapeText(joinUrl));
 
         if (meeting.getHostEmail() != null && !meeting.getHostEmail().isBlank()) {
@@ -80,9 +80,9 @@ public class MeetingCalendarService {
         } else {
             sb.append("AlgoMeet meeting invitation");
         }
-        sb.append("\\n\\nJoin URL: ").append(joinUrl);
+        sb.append("\n\nJoin URL: ").append(joinUrl);
         if (meeting.isPasswordEnabled()) {
-            sb.append("\\nPasscode required to join");
+            sb.append("\nPasscode required to join");
         }
         return sb.toString();
     }
