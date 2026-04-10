@@ -61,9 +61,7 @@ public enum ResponseCode {
     AUTH_PASSWORD_RECOVERY_APPROVED("AUTH_PASSWORD_RECOVERY_APPROVED", "auth.password-recovery-approved", 200),
     AUTH_PASSWORD_RECOVERY_REJECTED("AUTH_PASSWORD_RECOVERY_REJECTED", "auth.password-recovery-rejected", 200),
     AUTH_PASSWORD_RECOVERY_RESET_SUCCESS("AUTH_PASSWORD_RECOVERY_RESET_SUCCESS", "auth.password-recovery-reset-success", 200),
-    AUTH_PASSWORD_CHANGE_SUCCESS("AUTH_PASSWORD_CHANGE_SUCCESS", "auth.password-change-success", 200),
-    AUTH_INVALID_CURRENT_PASSWORD("AUTH_INVALID_CURRENT_PASSWORD", "auth.invalid-current-password", 401),
-    AUTH_ADMIN_PASSWORD_RESET_SUCCESS("AUTH_ADMIN_PASSWORD_RESET_SUCCESS", "auth.admin-password-reset-success", 200),
+
 
     // ================= Profile =================
     SUCCESS("SUCCESS", "success", 200),
