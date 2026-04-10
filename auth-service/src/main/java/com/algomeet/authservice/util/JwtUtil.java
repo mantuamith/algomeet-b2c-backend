@@ -102,10 +102,35 @@ public class JwtUtil {
                 .compact();
     }
 
+    public String generatePasswordRecoveryToken(UserResponse user, String requestId, Duration ttl) {
+        return Jwts.builder()
+                .setSubject(user.getEmail())
+                .claim("username", user.getUsername())
+                .claim("id", user.getId())
+                .claim("type", "password_recovery")
+                .claim("requestId", requestId)
+                .claim("scope", "PASSWORD_RECOVERY")
+                .claim("user_key", safeUserKey(user))
+                .claim("tenantId", user.getTenantId())
+                .setIssuedAt(new Date())
+                .setExpiration(Date.from(Instant.now().plus(ttl)))
+                .signWith(secretKey, SignatureAlgorithm.HS256)
+                .compact();
+    }
+
     public boolean isRefreshToken(String token) {
         try {
             Claims claims = extractAllClaims(token);
             return "refresh".equals(claims.get("type"));
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    public boolean isPasswordRecoveryToken(String token) {
+        try {
+            Claims claims = extractAllClaims(token);
+            return "password_recovery".equals(claims.get("type"));
         } catch (Exception e) {
             return false;
         }
@@ -162,5 +187,14 @@ public class JwtUtil {
     
     public Integer extractTenantId(String token) {
         return extractClaim(token, claims -> claims.get("tenantId", Integer.class));
+    }
+
+    public Long extractUserId(String token) {
+        Integer id = extractClaim(token, claims -> claims.get("id", Integer.class));
+        return id == null ? null : id.longValue();
+    }
+
+    public String extractRequestId(String token) {
+        return extractClaim(token, claims -> claims.get("requestId", String.class));
     }
 }

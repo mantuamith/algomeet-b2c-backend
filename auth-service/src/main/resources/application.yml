@@ -47,6 +47,9 @@ auth:
   requireVerifiedEmail: false
   requireVerifiedPhone: false
   singleActiveDevice: true
+  password-recovery:
+    approvalTtlMinutes: 1440
+    sessionTtlMinutes: 15
   # LoginPolicy: 0=DIRECT, 1=EMAIL, 2=PHONE, 3=TOTP
   loginTypePolicyDefault: 0
 
