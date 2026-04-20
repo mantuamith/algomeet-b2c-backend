@@ -2,6 +2,7 @@ package com.algomeet.userservice.controller;
 
 import com.algomeet.userservice.dto.PageResponse;
 import com.algomeet.userservice.dto.UserDto;
+import com.algomeet.userservice.dto.UserLookupResponse;
 import com.algomeet.userservice.enums.ResponseCode;
 import com.algomeet.userservice.dto.UserRequest;
 import com.algomeet.userservice.dto.UserResponse;
@@ -159,38 +160,48 @@ public class UserController {
     }
 
     @GetMapping("/lookup/exact")
-    public Optional<User> exact(@RequestParam("q") String qRaw) {
+    public UserLookupResponse exact(@RequestParam("q") String qRaw) {
         final String q = qRaw == null ? "" : qRaw.trim();
-        if (q.isEmpty()) return Optional.empty();
+        if (q.isEmpty()) return null;
+
+        Optional<User> result = Optional.empty();
 
         // Try most likely first, then fall through
         // 1) email?
         if (q.indexOf('@') > 0) {
             var byEmail = userRepository.findByEmailIgnoreCaseAndIsDeletedFalse(q);
-            if (byEmail.isPresent())
-                return byEmail;
+            if (byEmail.isPresent()) {
+                result = byEmail;
+            }
         }
 
         // 2) username (your “userId” string)
-        var byUsername = userRepository.findByUsernameIgnoreCaseAndIsDeletedFalse(q);
-        if (byUsername.isPresent()) return byUsername;
+        if (result.isEmpty()) {
+            var byUsername = userRepository.findByUsernameIgnoreCaseAndIsDeletedFalse(q);
+            if (byUsername.isPresent()) {
+                result = byUsername;
+            }
+        }
 
         // 3) last chance: if not email but they typed an email-looking value missing case
-        if (q.indexOf('@') > 0) {
-            return userRepository.findByEmailIgnoreCaseAndIsDeletedFalse(q);
+        if (result.isEmpty() && q.indexOf('@') > 0) {
+            result = userRepository.findByEmailIgnoreCaseAndIsDeletedFalse(q);
         }
 
         // 4) UUID (user_key column)?
-        try {
-            UUID key = UUID.fromString(q);
-            var byKey = userRepository.findByUserKey(key);
-            if (byKey.isPresent())
-                return byKey;
-        } catch (IllegalArgumentException ignore) {
-            // not a valid UUID
+        if (result.isEmpty()) {
+            try {
+                UUID key = UUID.fromString(q);
+                var byKey = userRepository.findByUserKey(key);
+                if (byKey.isPresent()) {
+                    result = byKey;
+                }
+            } catch (IllegalArgumentException ignore) {
+                // not a valid UUID
+            }
         }
 
-        return Optional.empty();
+        return result.map(UserLookupResponse::from).orElse(null);
     }
 
     @PutMapping("/{id}/activate-after-reset")

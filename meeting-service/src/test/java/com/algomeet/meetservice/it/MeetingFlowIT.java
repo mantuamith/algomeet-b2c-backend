@@ -46,7 +46,7 @@ class MeetingFlowIT extends AbstractRedisIT {
     // user-directory lookup stub so service can resolve host/tenant
     when(userDirectoryClient.exact(email)).thenReturn(
             new UserDirectoryClient.User(
-                    UUID.randomUUID(), "u1", email, "host", "Host", "0", /* personalRoom */ null)
+                    UUID.randomUUID(), "u1", email, "host", "Host", "0", "ADMIN", /* personalRoom */ null)
     );
 
     HttpHeaders h = new HttpHeaders();

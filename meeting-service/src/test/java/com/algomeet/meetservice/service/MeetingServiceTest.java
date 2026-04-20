@@ -56,10 +56,10 @@ class MeetingServiceTest {
         ReflectionTestUtils.setField(service, "expirationMinutes", 60);
 
         hostKey = UUID.randomUUID();
-        // record User(UUID userKey, String id, String email, String username, String displayName, String tenantId, Room personalRoom)
+        // record User(UUID userKey, String id, String email, String username, String displayName, String tenantId, String role, Room personalRoom)
         host = new UserDirectoryClient.User(
                 hostKey, "u-1", "host@example.com", "host",
-                "Host Name", "tenant-1",
+                "Host Name", "tenant-1", "ADMIN",
                 Room.builder()
                         .roomId("120000000001")
                         .roomType(RoomType.PERSONAL)
@@ -153,7 +153,7 @@ class MeetingServiceTest {
     void createMeeting_personalRequestedButMissing_throws() {
         var hostNoRoom = new UserDirectoryClient.User(
                 hostKey, "u-1", "host@example.com", "host",
-                "Host Name", "tenant-1", null
+                "Host Name", "tenant-1", "ADMIN", null
         );
         when(userDirectoryClient.exact("host@example.com")).thenReturn(hostNoRoom);
 
@@ -186,7 +186,7 @@ class MeetingServiceTest {
     void createMeeting_personalRequested_butMissing_throws() {
         var host = new UserDirectoryClient.User(
                 UUID.randomUUID(), "id-1", "host@example.com", "host",
-                "Host", "tenant-1", null);
+                "Host", "tenant-1", "ADMIN", null);
         when(userDirectoryClient.exact("host@example.com")).thenReturn(host);
 
         assertThatThrownBy(() -> service.createMeeting("host@example.com", baseReq(true)))
@@ -201,7 +201,7 @@ class MeetingServiceTest {
         var hostKey = UUID.randomUUID();
         var host = new UserDirectoryClient.User(
                 hostKey, "id-1", "host@example.com", "host",
-                "Host", "tenant-1", null);
+                "Host", "tenant-1", "ADMIN", null);
         when(userDirectoryClient.exact("host@example.com")).thenReturn(host);
 
         Room newRoom = Room.builder()
@@ -236,7 +236,7 @@ class MeetingServiceTest {
 
         var host = new UserDirectoryClient.User(
                 hostKey, "id-1", "host@example.com", "host",
-                "Host", "tenant-1", personal);
+                "Host", "tenant-1", "ADMIN", personal);
         when(userDirectoryClient.exact("host@example.com")).thenReturn(host);
 
         when(roomRepository.findById("990000000001")).thenReturn(Optional.empty());
@@ -248,6 +248,22 @@ class MeetingServiceTest {
         assertThat(m.getRoom().getRoomId()).isEqualTo("990000000001");
         assertThat(m.getRoom().getRoomType()).isEqualTo(RoomType.PERSONAL);
         verify(roomRepository).save(any(Room.class));
+    }
+
+    @Test
+    void createMeeting_superAdminDenied() {
+        var superAdmin = new UserDirectoryClient.User(
+                hostKey, "u-1", "host@example.com", "host",
+                "Host Name", "tenant-1", "SUPER_ADMIN", null
+        );
+        when(userDirectoryClient.exact("host@example.com")).thenReturn(superAdmin);
+
+        assertThatThrownBy(() -> service.createMeeting("host@example.com", baseReq(false)))
+                .isInstanceOf(org.springframework.security.access.AccessDeniedException.class)
+                .hasMessageContaining("SUPER_ADMIN users cannot create meetings");
+
+        verify(meetingRoomIdAllocator, never()).allocateForTenant(anyString());
+        verify(meetingRepository, never()).save(any());
     }
 
     @Test

@@ -27,6 +27,7 @@ public class ItTestBeans {
         "host",
         "Host Name",
         "tenant-1",
+        "ADMIN",
         Room.builder()
             .roomId("120000000001")
             .roomType(RoomType.PERSONAL)

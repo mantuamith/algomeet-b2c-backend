@@ -146,6 +146,7 @@ class MeetingJoinFlowIT {
                         /* username   */ "host",
                         /* display    */ "Host Dude",
                         /* tenantId   */ "tenant-1",
+                        /* role       */ "ADMIN",
                         /* personal   */ null                 // or a Room if you want to simulate a personal room
                 )
         );
@@ -195,6 +196,7 @@ class MeetingJoinFlowIT {
                         /* username   */ "alice",
                         /* display    */ "Alice A",
                         /* tenantId   */ "tenant-1",
+                        /* role       */ "USER",
                         /* personal   */ null
                 )
         );
@@ -232,6 +234,7 @@ class MeetingJoinFlowIT {
                         /* username   */ "bob",
                         /* display    */ "Bob B",
                         /* tenantId   */ "tenant-1",
+                        /* role       */ "ADMIN",
                         /* personal   */ null
                 )
         );
@@ -273,6 +276,7 @@ class MeetingJoinFlowIT {
                         /* username   */ "alice",
                         /* display    */ "Alice A",
                         /* tenantId   */ "tenant-1",
+                        /* role       */ "USER",
                         /* personal   */ null
                 )
         );
