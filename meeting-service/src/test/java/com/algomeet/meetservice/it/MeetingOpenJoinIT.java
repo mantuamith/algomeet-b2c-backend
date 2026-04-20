@@ -88,7 +88,7 @@ class MeetingOpenJoinIT extends AbstractRedisIT {
 
     when(userDirectoryClient.exact(anyString())).thenReturn(
             new UserDirectoryClient.User(
-                    hostKey, "id-1", HOST_EMAIL, "host", "Host", TENANT, /*personal*/ null
+                    hostKey, "id-1", HOST_EMAIL, "host", "Host", TENANT, "ADMIN", /*personal*/ null
             )
     );
 

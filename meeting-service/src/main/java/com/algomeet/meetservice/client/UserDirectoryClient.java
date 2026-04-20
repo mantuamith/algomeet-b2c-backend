@@ -30,6 +30,7 @@ public interface UserDirectoryClient {
             String username,
             String displayName,
             String tenantId,
+            String role,
             Room personalRoom
     ) {}
 }

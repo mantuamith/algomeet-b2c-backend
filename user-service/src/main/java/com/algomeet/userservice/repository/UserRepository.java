@@ -64,6 +64,15 @@ LEFT JOIN Department d ON d.id = ud.departmentId
 
     long countByIsDeletedFalse();
 
+    @Query("""
+SELECT COUNT(u)
+FROM User u
+LEFT JOIN u.role r
+WHERE u.isDeleted = false
+  AND UPPER(COALESCE(r.name, '')) <> UPPER(:excludedRole)
+""")
+    long countActiveUsersExcludingRole(@Param("excludedRole") String excludedRole);
+
     boolean existsByEmailIgnoreCaseAndIsDeletedFalse(String email);
 
     @Query("SELECT LOWER(u.email) FROM User u WHERE LOWER(u.email) IN :emails AND u.isDeleted = false")

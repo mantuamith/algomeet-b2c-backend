@@ -45,6 +45,7 @@ import java.util.*;
 public class MeetingService {
 
     private static final Logger log = LoggerFactory.getLogger(MeetingService.class);
+    private static final String SUPER_ADMIN_ROLE = "SUPER_ADMIN";
 
     @Autowired
     private MeetingRepository meetingRepository;
@@ -98,6 +99,10 @@ public class MeetingService {
         final UUID hostUserKey = host.userKey(); // only if your Meeting has this column
         final String hostEmail = host.email() != null ? host.email() : email;
         final  String hostName = host.username() != null ? host.username() : host.email();
+
+        if (SUPER_ADMIN_ROLE.equalsIgnoreCase(host.role())) {
+            throw new AccessDeniedException("SUPER_ADMIN users cannot create meetings");
+        }
 
         // 2) Resolve/choose Room (12-digit id)
         final boolean usePersonalRoom = Boolean.TRUE.equals(request.getUsePersonalRoom());

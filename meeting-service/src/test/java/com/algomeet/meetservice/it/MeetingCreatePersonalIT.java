@@ -53,7 +53,7 @@ class MeetingCreatePersonalIT extends AbstractRedisIT {
         when(userDirectoryClient.exact(anyString())).thenReturn(
                 new UserDirectoryClient.User(
                         hostKey, "id-1", "host@example.com", "host",
-                        "Host", "tenant-1", personal
+                        "Host", "tenant-1", "ADMIN", personal
                 )
         );
 

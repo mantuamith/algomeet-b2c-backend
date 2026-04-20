@@ -17,6 +17,8 @@ import java.util.Set;
 @Slf4j
 public class LicenseSeatService {
 
+    private static final String EXCLUDED_SEAT_ROLE = "SUPER_ADMIN";
+
     private final LicenseRuntimeLoader loader;
     private final UserRepository userRepository;
     private final OrganizationSettingsRepository orgRepo;
@@ -26,7 +28,7 @@ public class LicenseSeatService {
         VerifiedLicense license = loader.getLicense();
 
         int licensedSeats = loader.extractUserLimit(license.getFeatures());
-        long usedSeats = userRepository.countByIsDeletedFalse();
+        long usedSeats = countBillableSeats();
 
         long remaining = licensedSeats - usedSeats;
 
@@ -43,7 +45,7 @@ public class LicenseSeatService {
         VerifiedLicense license = loader.getLicense();
 
         int licensedSeats = loader.extractUserLimit(license.getFeatures());
-        long usedSeats = userRepository.countByIsDeletedFalse();
+        long usedSeats = countBillableSeats();
 
         if (usedSeats >= licensedSeats) {
             throw new LicenseException(
@@ -65,7 +67,7 @@ public class LicenseSeatService {
         VerifiedLicense license = loader.getLicense();
 
         int licensedSeats = loader.extractUserLimit(license.getFeatures());
-        long usedSeats = userRepository.countByIsDeletedFalse();
+        long usedSeats = countBillableSeats();
 
         boolean whiteLabelEnabled = isWhiteLabelEnabled();
         boolean expired = license.isExpired();
@@ -106,5 +108,9 @@ public class LicenseSeatService {
                 .mobileAllowed(mobileAllowed)
                 .mobileReason(mobileReason)
                 .build();
+    }
+
+    private long countBillableSeats() {
+        return userRepository.countActiveUsersExcludingRole(EXCLUDED_SEAT_ROLE);
     }
 }
