@@ -72,6 +72,11 @@ public class AlgomeetJwtService {
         // ---- context ----
         Map<String, Object> context = new LinkedHashMap<>();
         context.put("user", userCtx);
+
+        // Enable LocalRecording for HOST
+        if (moderator) {
+            featuresCtx.put("recording", true);
+        }
         if (!featuresCtx.isEmpty()) {
             context.put("features", featuresCtx);
         }
