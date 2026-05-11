@@ -24,7 +24,7 @@ on:
         default: false
         type: boolean
       group-service:
-        description: 'Build notification-service?'
+        description: 'Build Group-service?'
         required: true
         default: false
         type: boolean
