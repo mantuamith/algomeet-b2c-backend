@@ -31,4 +31,4 @@ jwt:
 
 algomeet:
   group:
-    invite-base-url: ${BHMEET_GROUP_INVITE_BASE_URL:https://fat-chat.bhmeet.com/invite}
+    invite-base-url: ${ALGOMEET_GROUP_INVITE_BASE_URL:https://chat.algomeet.app/invite}

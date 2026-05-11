@@ -37,10 +37,8 @@ public class GlobalCorsConfig {
                 "http://localhost:3000",
                 "https://localhost:8080",
                 "http://localhost:8080",   // all localhost ports
-                "https://*.algoframe.in",
                 "https://*.algomeet.app",
                 "https://*.bhmeet.app"
-                // any subdomain of algoframe.in
         ));
 
         // Allowed methods
@@ -57,6 +55,5 @@ public class GlobalCorsConfig {
         return source;
     }
 }
-
 
 
