@@ -33,10 +33,11 @@ public class SecurityConfig {
                 .cors(Customizer.withDefaults())
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                        .requestMatchers("/auth/login/**").permitAll()
                         .requestMatchers("/auth/password/**").permitAll()
                         .requestMatchers("/auth/register/**").permitAll()
-                        .requestMatchers("/auth/register", "/auth/login","/auth/refresh").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/auth/qr/sessions").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/auth/qr/sessions/*").permitAll()
+                        .requestMatchers("/auth/register", "/auth/login", "/auth/refresh").permitAll()
                         
                         // Swagger - start
                         .requestMatchers("/swagger-ui.html").permitAll() 
