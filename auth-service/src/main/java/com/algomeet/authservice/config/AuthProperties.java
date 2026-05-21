@@ -34,6 +34,15 @@ public class AuthProperties {
         private boolean requireVerifiedPhone = false;
         private boolean singleActiveDevice = true;
         private int loginTypePolicyDefault = 0; // 0:any,1:mobile,2:web,3:desktop
+        @NestedConfigurationProperty
+        private Qr qr = new Qr();
+    }
+
+    @Getter @Setter
+    public static class Qr {
+        @Min(30) private int ttlSeconds = 120;
+        @Min(1) private int pollIntervalSeconds = 2;
+        @NotBlank private String payloadPrefix = "algomeet://login/qr?code=";
     }
 
     @Getter @Setter
