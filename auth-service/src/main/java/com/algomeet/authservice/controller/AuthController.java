@@ -17,6 +17,10 @@ import com.algomeet.authservice.policy.LoginPolicyEnforcer;
 import com.algomeet.authservice.policy.LoginPolicyResolver;
 import com.algomeet.authservice.token.RefreshTokenStore;
 import com.algomeet.authservice.util.JwtUtil;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -42,6 +46,7 @@ public class AuthController implements AuthControllerDoc{
     private final AuthProperties props;
     private final UserLookupService userLookupService;
     private final ForgotPasswordService forgotPasswordService;
+    private final QrLoginService qrLoginService;
 
     private final LoginPolicyResolver loginPolicyResolver;
 
@@ -301,6 +306,67 @@ public class AuthController implements AuthControllerDoc{
 
 
     // ----------------- New Flow: INIT -----------------
+    @Operation(
+            summary = "Create QR login session",
+            description = "Creates a short-lived QR pairing session for the web app. The returned qrPayload should be rendered as a QR code and polled until it is approved from a logged-in mobile device.",
+            responses = {
+                    @ApiResponse(responseCode = "200", description = "QR session created",
+                            content = @Content(schema = @Schema(implementation = CommonResponse.class)))
+            }
+    )
+    @PostMapping("/qr/sessions")
+    public ResponseEntity<CommonResponse<QrLoginSessionResponse>> createQrSession(
+            @Valid @RequestBody QrLoginSessionRequest request
+    ) {
+        return ResponseEntity.ok(
+                CommonResponse.success(
+                        ResponseCode.AUTH_QR_LOGIN_STARTED,
+                        qrLoginService.createSession(request)
+                )
+        );
+    }
+
+    @Operation(
+            summary = "Get QR login session status",
+            description = "Used by the web client to poll the QR pairing state. When approved, the response includes the access and refresh tokens once.",
+            responses = {
+                    @ApiResponse(responseCode = "200", description = "QR session status returned",
+                            content = @Content(schema = @Schema(implementation = CommonResponse.class))),
+                    @ApiResponse(responseCode = "404", description = "QR session not found")
+            }
+    )
+    @GetMapping("/qr/sessions/{pairingCode}")
+    public ResponseEntity<CommonResponse<QrLoginSessionResponse>> getQrSessionStatus(
+            @PathVariable String pairingCode
+    ) {
+        QrLoginSessionResponse response = qrLoginService.getStatus(pairingCode);
+        return ResponseEntity.ok(CommonResponse.success(qrResponseCode(response), response));
+    }
+
+    @Operation(
+            summary = "Approve or reject a QR login session",
+            description = "Called by an authenticated mobile device after scanning the QR code from the web app.",
+            responses = {
+                    @ApiResponse(responseCode = "200", description = "QR session resolved",
+                            content = @Content(schema = @Schema(implementation = CommonResponse.class))),
+                    @ApiResponse(responseCode = "401", description = "Approving device is not authenticated")
+            }
+    )
+    @PostMapping("/qr/sessions/{pairingCode}/approval")
+    public ResponseEntity<CommonResponse<QrLoginSessionResponse>> resolveQrSession(
+            Authentication authentication,
+            @PathVariable String pairingCode,
+            @RequestBody(required = false) QrLoginApprovalRequest request
+    ) {
+        boolean approve = request == null || !Boolean.FALSE.equals(request.getApprove());
+        QrLoginSessionResponse response = qrLoginService.resolveSession(
+                pairingCode,
+                authentication.getName(),
+                approve
+        );
+        return ResponseEntity.ok(CommonResponse.success(qrResponseCode(response), response));
+    }
+
     @PostMapping("/login")
     public ResponseEntity<AuthResponse> login(
             @Valid @RequestBody LoginRequest request
@@ -402,5 +468,13 @@ public class AuthController implements AuthControllerDoc{
     private String mask(String s){ return s==null?"":(s.length()<=2?s:"**"+s.substring(Math.max(0,s.length()-2))); }
     private String maskEmail(String e){ return e==null?"":e.replaceAll("(^.).*(@.*$)","$1***$2"); }
     private String maskPhone(String p){ return p==null?"":p.replaceAll(".(?=.{2})","*"); }
-}
 
+    private ResponseCode qrResponseCode(QrLoginSessionResponse response) {
+        return switch (response.getStatus()) {
+            case APPROVED -> ResponseCode.AUTH_QR_LOGIN_APPROVED;
+            case REJECTED -> ResponseCode.AUTH_QR_LOGIN_REJECTED;
+            case EXPIRED -> ResponseCode.AUTH_QR_LOGIN_EXPIRED;
+            case PENDING -> ResponseCode.AUTH_QR_LOGIN_PENDING;
+        };
+    }
+}

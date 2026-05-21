@@ -21,6 +21,11 @@ public enum ResponseCode {
 
     // ================= Auth =================
     AUTH_LOGIN_SUCCESS("AUTH_LOGIN_SUCCESS", "auth.login.success", 200),
+    AUTH_QR_LOGIN_STARTED("AUTH_QR_LOGIN_STARTED", "auth.qr.started", 200),
+    AUTH_QR_LOGIN_PENDING("AUTH_QR_LOGIN_PENDING", "auth.qr.pending", 200),
+    AUTH_QR_LOGIN_APPROVED("AUTH_QR_LOGIN_APPROVED", "auth.qr.approved", 200),
+    AUTH_QR_LOGIN_REJECTED("AUTH_QR_LOGIN_REJECTED", "auth.qr.rejected", 200),
+    AUTH_QR_LOGIN_EXPIRED("AUTH_QR_LOGIN_EXPIRED", "auth.qr.expired", 200),
     AUTH_INVALID_CREDENTIALS("AUTH_INVALID_CREDENTIALS", "auth.invalid-credentials", 401),
     AUTH_LOGIN_FAILED("AUTH_LOGIN_FAILED", "auth.login.failed", 500),
 
