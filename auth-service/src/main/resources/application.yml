@@ -47,6 +47,10 @@ auth:
   requireVerifiedEmail: false
   requireVerifiedPhone: false
   singleActiveDevice: true
+  qr:
+    ttlSeconds: 120
+    pollIntervalSeconds: 2
+    payloadPrefix: algomeet://login/qr?code=
   password-recovery:
     approvalTtlMinutes: 1440
     sessionTtlMinutes: 15

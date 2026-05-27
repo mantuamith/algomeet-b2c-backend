@@ -37,10 +37,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
         String path = request.getServletPath();
+        String method = request.getMethod();
         return PATHS.match("/auth/register/**", path)
-                || PATHS.match("/auth/login/**", path)
+                || ("POST".equalsIgnoreCase(method) && PATHS.match("/auth/login", path))
                 || PATHS.match("/auth/refresh", path)
                 || PATHS.match("/auth/password/**", path)
+                || ("POST".equalsIgnoreCase(method) && PATHS.match("/auth/qr/sessions", path))
+                || ("GET".equalsIgnoreCase(method) && PATHS.match("/auth/qr/sessions/*", path))
                 || PATHS.match("/actuator/**", path)
                 || "OPTIONS".equalsIgnoreCase(request.getMethod());
     }

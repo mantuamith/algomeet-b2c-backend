@@ -179,6 +179,7 @@ public class MeetingService {
         meeting.setMeetingEndTime(request.getMeetingEndTime());
         meeting.setMeetingDescription(request.getMeetDescription());
         meeting.setMeetingType(request.getMeetingType());
+        meeting.setModeratorPassword(hostName + "@" + "algo"); //TODO: generate password
 
         // persist chosen room
         meeting.setRoom(room);

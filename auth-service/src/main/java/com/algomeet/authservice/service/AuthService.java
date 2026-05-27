@@ -93,6 +93,34 @@ public class AuthService {
                 refreshToken);
     }
 
+    public AuthResponse issueCompanionTokensFor(UserResponse user, String sid) {
+
+        LicenseValidationResponse validation = userClient.validateLogin(user.getId());
+        if (!validation.isAllowed()) {
+            ResponseCode code = switch (validation.getCode()) {
+                case "LICENSE_EXPIRED" -> ResponseCode.AUTH_LICENSE_EXPIRED;
+                case "SEAT_LIMIT_EXCEEDED" -> ResponseCode.AUTH_LICENSE_SEAT_LIMIT_EXCEEDED;
+                case "LICENSE_NOT_LOADED" -> ResponseCode.AUTH_LICENSE_NOT_LOADED;
+                default -> ResponseCode.AUTH_LICENSE_VALIDATION_FAILED;
+            };
+            return AuthResponse.failure(code);
+        }
+
+        if (sid == null || sid.isBlank()) {
+            return AuthResponse.failure(ResponseCode.AUTH_SESSION_REVOKED);
+        }
+
+        String accessToken = jwtUtil.generateToken(user, sid);
+        String refreshToken = jwtUtil.generateRefreshToken(user, sid);
+        refreshTokenStore.save(refreshToken, user.getEmail());
+
+        return AuthResponse.success(
+                ResponseCode.AUTH_LOGIN_SUCCESS,
+                user,
+                accessToken,
+                refreshToken);
+    }
+
     public AuthResponse validatePassword(String email, String rawPassword) {
         // 0) Basic sanity
         if (email == null || rawPassword == null || email.isBlank() || rawPassword.isBlank()) {

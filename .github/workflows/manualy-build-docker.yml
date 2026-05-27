@@ -6,22 +6,27 @@ on:
       auth-service:
         description: 'Build auth-service?'
         required: true
-        default: 'true'
+        default: false
         type: boolean
       meeting-service:
         description: 'Build meeting-service?'
         required: true
-        default: 'true'
+        default: false
         type: boolean
       user-service:
         description: 'Build user-service?'
         required: true
-        default: 'true'
+        default: false
         type: boolean
       media-service:
         description: 'Build notification-service?'
         required: true
-        default: 'true'
+        default: false
+        type: boolean
+      group-service:
+        description: 'Build Group-service?'
+        required: true
+        default: false
         type: boolean
       extra-tag:
         description: 'Additional tag (optional)'
@@ -46,6 +51,7 @@ jobs:
           if [ "${{ github.event.inputs.auth-service }}" == "true" ]; then SERVICES+=("\"auth-service\""); fi
           if [ "${{ github.event.inputs.meeting-service }}" == "true" ]; then SERVICES+=("\"meeting-service\""); fi
           if [ "${{ github.event.inputs.user-service }}" == "true" ]; then SERVICES+=("\"user-service\""); fi
+          if [ "${{ github.event.inputs.group-service }}" == "true" ]; then SERVICES+=("\"group-service\""); fi
           
           # join with commas, not spaces
           SERVICES_JOINED=$(IFS=, ; echo "${SERVICES[*]}")
