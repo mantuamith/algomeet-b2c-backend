@@ -18,8 +18,7 @@
     <module>meeting-service</module>
     <module>notification-service</module>
     <module>group-service</module>
-   <!-- <module>signal-service</module>
-    <module>xmpp-chat-service</module>-->
+    <module>xmpp-chat-service</module>
   </modules>
 
   <properties>
