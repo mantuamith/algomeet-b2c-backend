@@ -67,6 +67,8 @@ public class SecurityConfig {
                 "http://localhost:8080",   // all localhost ports
                 "https://*.algoframe.in",
                 "https://*.bhmeet.com",
+                "https://192.168.0.24:8080",
+                "https://192.168.0.117:8080",
                 "https://meet.algoframe.local" // any subdomain of algoframe.in
         ));
 
