@@ -19,6 +19,7 @@
     <module>notification-service</module>
     <module>group-service</module>
     <module>xmpp-chat-service</module>
+    <module>signal-service</module>
   </modules>
 
   <properties>
