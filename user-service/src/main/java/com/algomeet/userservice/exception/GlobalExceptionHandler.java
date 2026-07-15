@@ -23,12 +23,6 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.BAD_REQUEST, ex.getMessage());
     }
 
-    // ---------------- LICENSE ----------------
-    @ExceptionHandler(LicenseException.class)
-    public ResponseEntity<ApiResponse<Void>> handleLicense(LicenseException ex) {
-        return build(HttpStatus.PAYMENT_REQUIRED, ex.getMessage());
-    }
-
     // ---------------- VALIDATION ----------------
     @ExceptionHandler(org.springframework.web.bind.MethodArgumentNotValidException.class)
     public ResponseEntity<ApiResponse<Void>> handleValidationException(

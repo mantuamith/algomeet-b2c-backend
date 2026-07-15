@@ -13,12 +13,6 @@ public enum ResponseCode {
     AUTH_DUPLICATE_USERNAME("AUTH_DUPLICATE_USERNAME","auth.duplicate-username", 409),
     AUTH_LOGIN_BLOCKED("AUTH_LOGIN_BLOCKED", "auth.login.blocked", 403),
 
-    // ================= License =================
-    AUTH_LICENSE_EXPIRED("AUTH_LICENSE_EXPIRED", "auth.license.expired", 403),
-    AUTH_LICENSE_NOT_LOADED("AUTH_LICENSE_NOT_LOADED", "auth.license.not-loaded", 500),
-    AUTH_LICENSE_SEAT_LIMIT_EXCEEDED("AUTH_LICENSE_SEAT_LIMIT_EXCEEDED", "auth.license.seat-limit-exceeded", 403),
-    AUTH_LICENSE_VALIDATION_FAILED("AUTH_LICENSE_VALIDATION_FAILED", "auth.license.validation-failed", 500),
-
     // ================= Auth =================
     AUTH_LOGIN_SUCCESS("AUTH_LOGIN_SUCCESS", "auth.login.success", 200),
     AUTH_QR_LOGIN_STARTED("AUTH_QR_LOGIN_STARTED", "auth.qr.started", 200),

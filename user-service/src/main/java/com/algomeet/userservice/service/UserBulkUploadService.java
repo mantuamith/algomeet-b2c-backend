@@ -2,8 +2,6 @@ package com.algomeet.userservice.service;
 
 import com.algomeet.userservice.dto.BulkUploadResult;
 import com.algomeet.userservice.exception.BulkUploadException;
-import com.algomeet.userservice.license.LicenseSeatService;
-import com.algomeet.userservice.license.licensegaurd.LicenseGuard;
 import com.algomeet.userservice.model.Department;
 import com.algomeet.userservice.model.Role;
 import com.algomeet.userservice.model.User;
@@ -32,13 +30,9 @@ public class UserBulkUploadService {
     private final RoleRepository roleRepository;
     private final DepartmentRepository departmentRepository;
     private final PasswordEncoder passwordEncoder;
-    private final LicenseSeatService licenseSeatService;
     private final UserDepartmentRepository userDepartmentRepository;
-    private final LicenseGuard licenseGuard;
 
     public BulkUploadResult process(MultipartFile file) throws Exception {
-
-        licenseGuard.assertLicenseActive();
 
         int created = 0;
         int failed = 0;
@@ -151,35 +145,11 @@ public class UserBulkUploadService {
         }
 
         // ===============================
-        // STEP 2: SEAT CALCULATION
-        // ===============================
-        long usedSeats = userRepository.countByIsDeletedFalse();
-        int licensedSeats = Math.toIntExact(licenseSeatService.getUsage().getLicensedSeats());
-
-        long availableSeats = licensedSeats - usedSeats;
-        int allowedToCreate = (int) Math.min(availableSeats, validRecords.size());
-
-        if (allowedToCreate <= 0) {
-            return BulkUploadResult.builder()
-                    .totalRows(totalRows)
-                    .createdUsers(0)
-                    .failedUsers(totalRows)
-                    .errors(errors)
-                    .build();
-        }
-
-        // ===============================
-        // STEP 3: SAVE USERS
+        // STEP 2: SAVE USERS
         // ===============================
         for (int i = 0; i < validRecords.size(); i++) {
 
             CSVRecord record = validRecords.get(i);
-
-            if (i >= allowedToCreate) {
-                failed++;
-                errors.add("Row " + record.getRecordNumber() + " : Seat limit reached");
-                continue;
-            }
 
             try {
                 String username = record.get("username");

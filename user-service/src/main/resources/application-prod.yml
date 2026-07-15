@@ -70,20 +70,6 @@ algomeet:
       lastName: ${BOOTSTRAP_ADMIN_LASTNAME:Administrator}
       lang: ${BOOTSTRAP_ADMIN_LANG:en}
 
-  license:
-    product-code: ${LICENSE_PRODUCT_CODE:ALGOMEET}
-    license-file-path: ${LICENSE_FILE_PATH}
-    public-keys:
-      algoframe-key-2025-01: ${LICENSE_KEY_2025_PATH}
-      algoframe-key-2026-01: ${LICENSE_KEY_2026_PATH}
-
-# ===============================
-# LICENSE REFRESH
-# ===============================
-license:
-  refresh:
-    ms: ${LICENSE_REFRESH_MS:86400000}   # ✅ default 1 day
-
 # ===============================
 # LOGGING
 # ===============================

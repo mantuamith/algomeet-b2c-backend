@@ -32,10 +32,6 @@
       <id>github-notify</id>
       <url>https://maven.pkg.github.com/Algoframe-Private-Limited/notification-service-publish-starter</url>
     </repository>
-    <repository>
-      <id>github-lvm</id>
-      <url>https://maven.pkg.github.com/Algoframe-Private-Limited/licensing-offline-verifier</url>
-    </repository>
   </repositories>
 
   <dependencies>
@@ -68,12 +64,6 @@
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-oauth2-resource-server</artifactId>
-    </dependency>
-
-    <dependency>
-      <groupId>com.algoframe.licensing</groupId>
-      <artifactId>licensing-offline-verifier</artifactId>
-      <version>1.0.6</version>
     </dependency>
 
     <dependency>
