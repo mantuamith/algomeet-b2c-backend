@@ -25,6 +25,7 @@ services:
   redis:
     image: redis:7
     container_name: redis
+    command: redis-server --requirepass redispass123
     ports:
       - "6379:6379"
   xmpp-chat-service:
@@ -35,17 +36,23 @@ services:
       - postgres
       - mongodb
       - redis
+      - group-service
+      - media-service
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/chatdb
       SPRING_DATASOURCE_USERNAME: chatuser
       SPRING_DATASOURCE_PASSWORD: chatpass
       SPRING_DATA_MONGODB_URI: mongodb://mongodb:27017/chatdb
+      SPRING_DATASOURCE_URL_MONGODB: mongodb://mongodb:27017/chatdb
       REDIS_HOST: redis
       REDIS_PORT: 6379
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: 6379
+      REDIS_PASSWORD: redispass123
       SPRING_JWT_SECRET: Y0h4TkFxWkd6Um9TTktOVlFobU9naFN3SzY5cWhVY08=
       XMPP_DOMAIN: algomeet.app
-      GROUP_SERVICE_URL: http://host.docker.internal:8087
-      MEDIA_SERVICE_URL: http://host.docker.internal:8095
+      GROUP_SERVICE_URL: http://group-service:8087
+      MEDIA_SERVICE_URL: http://media-service:8095
       CONTACT_SERVICE_URL: http://host.docker.internal:8086
     ports:
       - "8097:8097"
@@ -64,7 +71,7 @@ services:
       SPRING_JWT_SECRET: Y0h4TkFxWkd6Um9TTktOVlFobU9naFN3SzY5cWhVY08=
       SPRING_DATA_REDIS_HOST: redis
       SPRING_DATA_REDIS_PORT: 6379
-      REDIS_PASSWORD: ""
+      REDIS_PASSWORD: redispass123
     ports:
       - "8082:8082"
   auth-service:
@@ -83,11 +90,116 @@ services:
       SPRING_OTP_SECRET: CHANGE_ME_ADD_SECRET_PEPPER
       SPRING_DATA_REDIS_HOST: redis
       SPRING_DATA_REDIS_PORT: 6379
-      REDIS_PASSWORD: ""
+      REDIS_PASSWORD: redispass123
       GOOGLE_OAUTH_CLIENT_IDS: local-test.apps.googleusercontent.com
       APPLE_OAUTH_CLIENT_ID: com.algomeet.b2c
     ports:
       - "8081:8081"
+  media-service:
+    build:
+      context: ./media-service
+    container_name: media-service
+    depends_on:
+      - postgres
+      - mongodb
+      - redis
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/chatdb
+      SPRING_DATASOURCE_USERNAME: chatuser
+      SPRING_DATASOURCE_PASSWORD: chatpass
+      SPRING_DATA_MONGODB_URI: mongodb://mongodb:27017/chatdb
+      REDIS_HOST: redis
+      REDIS_PASSWORD: redispass123
+      SPRING_JWT_SECRET: Y0h4TkFxWkd6Um9TTktOVlFobU9naFN3SzY5cWhVY08=
+      STORAGE_ACTIVE: local
+      STORAGE_S3_ACCESS_KEY: local-dev-unused
+      STORAGE_S3_SECRET_KEY: local-dev-unused
+      STORAGE_S3_BUCKET: local-dev-unused
+      STORAGE_OSS_ACCESS_KEY_ID: local-dev-unused
+      STORAGE_OSS_ACCESS_KEY_SECRET: local-dev-unused
+      STORAGE_OSS_ENDPOINT: https://oss-ap-southeast-1.aliyuncs.com
+      STORAGE_OSS_BUCKET: local-dev-unused
+    ports:
+      - "8095:8095"
+  group-service:
+    build:
+      context: ./group-service
+    container_name: group-service
+    depends_on:
+      - postgres-app
+      - redis
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-app:5432/algomeet
+      SPRING_DATASOURCE_USERNAME: algomeet
+      SPRING_DATASOURCE_PASSWORD: algomeet123
+      SPRING_JWT_SECRET: Y0h4TkFxWkd6Um9TTktOVlFobU9naFN3SzY5cWhVY08=
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: 6379
+      REDIS_PASSWORD: redispass123
+    ports:
+      - "8087:8087"
+  meeting-service:
+    build:
+      context: ./meeting-service
+    container_name: meeting-service
+    depends_on:
+      - postgres-app
+      - redis
+      - user-service
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-app:5432/algomeet
+      SPRING_DATASOURCE_USERNAME: algomeet
+      SPRING_DATASOURCE_PASSWORD: algomeet123
+      SPRING_JWT_SECRET: Y0h4TkFxWkd6Um9TTktOVlFobU9naFN3SzY5cWhVY08=
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: 6379
+      REDIS_PASSWORD: redispass123
+      MEETING_LOG_LEVEL: INFO
+      ALGOMEET_JWT_SECRET_BASE64: vtgFBCCF6kglfctb1cHnrm7dVouFTIUxntB57ZrS+Dw=
+      SPRING_MEETING_BASE_URL: http://localhost:8085/m
+      FEIGN_CLIENT_USER-SERVICE_URL: http://user-service:8082
+    ports:
+      - "8085:8085"
+  notification-service:
+    build:
+      context: ./notification-service
+    container_name: notification-service
+    depends_on:
+      - postgres-app
+      - redis
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-app:5432/algomeet
+      SPRING_DATASOURCE_USERNAME: algomeet
+      SPRING_DATASOURCE_PASSWORD: algomeet123
+      SPRING_JWT_SECRET: Y0h4TkFxWkd6Um9TTktOVlFobU9naFN3SzY5cWhVY08=
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: 6379
+      REDIS_PASSWORD: redispass123
+    volumes:
+      - ./docker-secrets/firebase-service-account.json:/opt/keys/firebase-service-account.json:ro
+    ports:
+      - "8089:8089"
+  signal-service:
+    build:
+      context: ./signal-service
+    container_name: signal-service
+    depends_on:
+      - postgres-app
+      - mongodb
+      - redis
+      - group-service
+      - media-service
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-app:5432/algomeet
+      SPRING_DATASOURCE_USERNAME: algomeet
+      SPRING_DATASOURCE_PASSWORD: algomeet123
+      SPRING_DATASOURCE_URL_MONGODB: mongodb://mongodb:27017/signaldb
+      SPRING_JWT_SECRET: Y0h4TkFxWkd6Um9TTktOVlFobU9naFN3SzY5cWhVY08=
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: 6379
+      REDIS_PASSWORD: redispass123
+    ports:
+      - "8093:8093"
   coturn:
     image: instrumentisto/coturn
     container_name: coturn
