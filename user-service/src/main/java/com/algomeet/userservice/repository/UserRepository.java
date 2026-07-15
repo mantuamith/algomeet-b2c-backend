@@ -59,25 +59,5 @@ LEFT JOIN Role r ON r.id = u.roleId
 """)
     Page<UserSearchProjection> searchUsers(Pageable pageable);
 
-    long countByIsDeletedFalse();
-
-    @Query("""
-SELECT COUNT(u)
-FROM User u
-LEFT JOIN u.role r
-WHERE u.isDeleted = false
-  AND UPPER(COALESCE(r.name, '')) <> UPPER(:excludedRole)
-""")
-    long countActiveUsersExcludingRole(@Param("excludedRole") String excludedRole);
-
     boolean existsByEmailIgnoreCaseAndIsDeletedFalse(String email);
-
-    @Query("SELECT LOWER(u.email) FROM User u WHERE LOWER(u.email) IN :emails AND u.isDeleted = false")
-    Set<String> findExistingEmails(@Param("emails") Set<String> emails);
-
-    @Query("SELECT u.phone FROM User u WHERE u.phone IN :phones AND u.isDeleted = false")
-    Set<String> findExistingPhones(@Param("phones") Set<String> phones);
-
-    @Query("SELECT LOWER(u.username) FROM User u WHERE LOWER(u.username) IN :usernames AND u.isDeleted = false")
-    Set<String> findExistingUsernames(@Param("usernames") Set<String> usernames);
 }
