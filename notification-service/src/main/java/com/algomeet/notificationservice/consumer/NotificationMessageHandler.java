@@ -30,15 +30,23 @@ public class NotificationMessageHandler {
     	
 		// Switch tenant schema explicitly
 		TenantContext.switchTenantExplicitly(notifDto.getTenantId());
-		
-    	// Retrieve notification processors
-    	List<NotificationProcessor> processors = processorProvider.getProcessors();
-    	for (NotificationProcessor processor : processors) {
-    		processor.doProcess(notifDto);
-    	}  
-    	
-    	// Clean-up
-    	TenantContext.clear();
+
+		try {
+			// Retrieve notification processors
+			List<NotificationProcessor> processors = processorProvider.getProcessors();
+			for (NotificationProcessor processor : processors) {
+				try {
+					processor.doProcess(notifDto);
+				} catch (Exception ex) {
+					log.error("Processor {} failed for notification id={} type={}: {}",
+							processor.getClass().getSimpleName(), notifDto.getId(), notifDto.getType(),
+							ex.getMessage(), ex);
+				}
+			}
+		} finally {
+			// Clean-up
+			TenantContext.clear();
+		}
     }
     
     private <T> T convertToObject(String json, Class<T> t) {

@@ -2,11 +2,14 @@ package com.algomeet.notificationservice.consumer.processor;
 
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
+import com.algomeet.notificationservice.service.FcmSenderService;
 import com.algomeet.notificationservice.service.PresenceService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
@@ -51,14 +54,14 @@ public class PushNotificationProcessor implements NotificationProcessor {
 	@Autowired
 	private ReceiverGroupProcessorProvider receiverGroupProcessorProvider;
 
-//	@Autowired
-//	private ApnsSenderService apnsSenderService;
-
 	@Autowired
 	private PresenceService presenceService;
 
 	@Autowired
 	private PushMessagePublisher pushMessagePublisher;
+
+	@Autowired
+	private FcmSenderService fcmSenderService;
 
 	@Override
 	public int getOrder() {
@@ -77,19 +80,36 @@ public class PushNotificationProcessor implements NotificationProcessor {
 
 		// 1️⃣ Resolve direct receivers
 		if (!CollectionUtils.isEmpty(notification.getReceiverIds())) {
-			List<UserDto> users = getUserReceiverList(notification.getReceiverIds());
-			if (!CollectionUtils.isEmpty(users)) {
-				receiverList.addAll(users);
+			try {
+				List<UserDto> users = getUserReceiverList(notification.getReceiverIds());
+				if (!CollectionUtils.isEmpty(users)) {
+					receiverList.addAll(users);
+				}
+			} catch (Exception ex) {
+				log.error("Failed to resolve direct receivers for notification id={} type={}: {}",
+						notification.getId(), notification.getType(), ex.getMessage(), ex);
 			}
 		}
 
 		// 2️⃣ Resolve receiver groups
 		List<ReceiverGroupProcessor> processors = receiverGroupProcessorProvider.getProcessors();
 		for (ReceiverGroupProcessor processor : processors) {
-			List<UserDto> userList = processor.getUserList(notification);
-			if (!CollectionUtils.isEmpty(userList)) {
-				receiverList.addAll(userList);
+			try {
+				List<UserDto> userList = processor.getUserList(notification);
+				if (!CollectionUtils.isEmpty(userList)) {
+					receiverList.addAll(userList);
+				}
+			} catch (Exception ex) {
+				log.error("Failed to resolve receiver group {} for notification id={} type={}: {}",
+						processor.getClass().getSimpleName(), notification.getId(), notification.getType(),
+						ex.getMessage(), ex);
 			}
+		}
+
+		if (receiverList.isEmpty()) {
+			log.warn("No receivers resolved for notification id={} type={}; nothing to deliver.",
+					notification.getId(), notification.getType());
+			return;
 		}
 
 		// 3️⃣ Process each resolved user
@@ -120,7 +140,6 @@ public class PushNotificationProcessor implements NotificationProcessor {
 				// 🔴 Apply i18n
 				NotificationMessageI18nUtil.i18n(notification, userDto.getLang());
 
-				// ✅ SINGLE PUSH PATH (FCM / Web / Android / iOS)
 				NotificationMessage notifMessage =
 						NotificationMessage.getNotificationMessage(notification);
 
@@ -128,8 +147,14 @@ public class PushNotificationProcessor implements NotificationProcessor {
 						new PublishPushMessageDto(userDto.getUserKey(), notifMessage)
 				);
 
-				// Redis pub/sub for multi-instance delivery
+				// Redis pub/sub in case a session reconnects on another instance
+				// right as this is processed (harmless no-op otherwise).
 				pushMessagePublisher.publish(jsonMessage);
+
+				// ✅ Real offline delivery: FCM covers Android, iOS, and Web
+				// with a single API (iOS is bridged through APNs on Firebase's
+				// side once an APNs key is configured in the Firebase console).
+				sendFcmPush(userDto, notification);
 
 			} catch (Exception ex) {
 				log.error("Error sending notification to user {} : {}",
@@ -138,6 +163,33 @@ public class PushNotificationProcessor implements NotificationProcessor {
 		}
 	}
 
+
+	private void sendFcmPush(UserDto userDto, NotificationDto notification) {
+		if (!StringUtils.hasText(userDto.getDeviceToken())) {
+			log.debug("No device token for offline user {}; cannot deliver FCM push.", userDto.getUserKey());
+			return;
+		}
+
+		try {
+			fcmSenderService.sendToToken(
+					userDto.getDeviceToken(),
+					notification.getTitle(),
+					notification.getBody(),
+					toStringMap(notification.getData())
+			);
+		} catch (Exception ex) {
+			log.error("FCM push failed for user {} : {}", userDto.getUserKey(), ex.getMessage(), ex);
+		}
+	}
+
+	private Map<String, String> toStringMap(Map<String, Object> data) {
+		if (CollectionUtils.isEmpty(data)) {
+			return Map.of();
+		}
+		Map<String, String> result = new LinkedHashMap<>();
+		data.forEach((key, value) -> result.put(key, value == null ? null : String.valueOf(value)));
+		return result;
+	}
 
 	public void pushMessage(String userKey, NotificationMessage notifMessage) {
 		// Android devices or web clients

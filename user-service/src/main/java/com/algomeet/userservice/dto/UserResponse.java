@@ -52,6 +52,8 @@ public class UserResponse {
         this.activeDeviceId = user.getActiveDeviceId();
         this.googleSub = user.getGoogleSub();
         this.appleSub = user.getAppleSub();
+        this.deviceToken = user.getDeviceToken();
+        this.deviceType = user.getDeviceType();
 
         if(user.getUserKey() != null) {
         	this.userKey = user.getUserKey().toString();
