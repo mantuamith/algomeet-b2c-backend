@@ -32,7 +32,11 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     Optional<User> findByUsernameIgnoreCaseAndIsDeletedFalse(String username);
     Optional<User> findByEmailIgnoreCaseAndIsDeletedFalse(String email);
-    
+
+    Optional<User> findByGoogleSubAndIsDeletedFalse(String googleSub);
+    Optional<User> findByAppleSubAndIsDeletedFalse(String appleSub);
+
+
     @UsePublicSchema
     Optional<User> findByUserKey(UUID key);
 
@@ -52,7 +56,6 @@ u.userKey as userKey,
 u.loginTypePolicy as loginTypePolicy,
 u.tenantId as tenantId,
 u.lang as lang,
-u.passwordResetRequired as passwordResetRequired,
 u.accountStatus as accountStatus
 FROM User u
 LEFT JOIN Role r ON r.id = u.roleId

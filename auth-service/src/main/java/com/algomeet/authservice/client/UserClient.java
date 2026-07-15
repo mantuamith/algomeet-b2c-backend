@@ -1,14 +1,12 @@
 package com.algomeet.authservice.client;
 
-import com.algomeet.authservice.dto.PageResponse;
+import com.algomeet.authservice.dto.CreateUserResult;
 import com.algomeet.authservice.dto.UserRequest;
 import com.algomeet.authservice.dto.UserResponse;
 import org.springframework.cloud.openfeign.FeignClient;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
-import java.util.UUID;
 
 
 @FeignClient(name = "user-service", url = "${feign.client.user-service.url}")
@@ -16,7 +14,7 @@ import java.util.UUID;
 public interface UserClient {
 
     @PostMapping("/internal/users")
-    Map<String, Object> createUser(@RequestBody UserRequest request);
+    CreateUserResult createUser(@RequestBody UserRequest request);
 
     // Reads return plain DTOs (no wrapper)
     @GetMapping("/internal/users/username/{username}")
@@ -36,10 +34,6 @@ public interface UserClient {
     @PutMapping("/internal/users/{id}/password")
     void updatePassword(@PathVariable("id") Long id, @RequestParam("passwordHash") String passwordHash);
 
-    @PutMapping("/internal/users/{id}/password/reset-default")
-    UserResponse resetPasswordToDefault(@PathVariable("id") Long id);
-
-
     @GetMapping("/internal/users/lookup")
     UserResponse getUserByLogin(@RequestParam("login") String login);
 
@@ -58,6 +52,17 @@ public interface UserClient {
             @RequestParam(required = false) String phone
     );
 
+    @GetMapping("/internal/users/by-google-sub/{sub}")
+    UserResponse getUserByGoogleSub(@PathVariable("sub") String sub);
+
+    @GetMapping("/internal/users/by-apple-sub/{sub}")
+    UserResponse getUserByAppleSub(@PathVariable("sub") String sub);
+
+    @PutMapping("/internal/users/{id}/link-social")
+    UserResponse linkSocialAccount(@PathVariable("id") Long id,
+                                    @RequestParam("provider") String provider,
+                                    @RequestParam("sub") String sub);
+
 
 
     // tiny helper
@@ -70,26 +75,6 @@ public interface UserClient {
     void updateDeviceTypeAndToken(@PathVariable("id") Long id, 
                             @RequestParam("deviceType") String deviceType,
                             @RequestParam("deviceToken") String deviceToken);
-
-    @GetMapping("/internal/users")
-    ResponseEntity<PageResponse<UserResponse>> findAll(
-            @RequestParam int page,
-            @RequestParam int size
-    );
-//    ResponseEntity<PageResponse<UserResponse>> findAll(@RequestParam(required = false) String username,
-//            @RequestParam(required = false) String email,
-//            @RequestParam(required = false, name = "phoneNumber") String phoneNumber,
-//            @RequestParam(defaultValue = "0") int page,
-//            @RequestParam(defaultValue = "100") int size,
-//            @RequestParam(defaultValue = "id") String sortBy,
-//            @RequestParam(defaultValue = "desc") String direction,
-//            @RequestParam(required = false) Integer tenantId);
-    
-    @GetMapping("/internal/users/{id}")
-    UserResponse findUserById(@PathVariable Long id);
-    
-    @GetMapping("/internal/users/by-user-key/{userKey}")
-    UserResponse findUserByUserKey(@PathVariable UUID userKey);
 
     @PutMapping("/internal/users/{id}/activate-after-reset")
     void activateAfterReset(@PathVariable("id") Long id);

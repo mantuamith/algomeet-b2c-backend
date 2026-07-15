@@ -26,8 +26,6 @@ public interface UserSearchProjection {
 
     String getLang();
 
-    Boolean getPasswordResetRequired();
-
     String getAccountStatus();
 
 }

@@ -160,7 +160,6 @@ public class QrLoginService {
                 .deviceType(user.getDeviceType())
                 .tenantId(user.getTenantId())
                 .lang(user.getLang())
-                .passwordResetRequired(user.getPasswordResetRequired())
                 .accountStatus(user.getAccountStatus())
                 .build();
     }

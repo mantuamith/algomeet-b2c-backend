@@ -284,6 +284,21 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         ));
     }
 
+    @ExceptionHandler(InvalidSocialTokenException.class)
+    public ResponseEntity<Map<String, Object>> handleInvalidSocialToken(
+            InvalidSocialTokenException ex, HttpServletRequest req) {
+        log.warn("401 Invalid social token path={} method={} msg={}", req.getRequestURI(), req.getMethod(), ex.getMessage());
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of(
+                "status", 401,
+                "error", "Unauthorized",
+                "code", "AUTH_INVALID_SOCIAL_TOKEN",
+                "message", ex.getMessage(),
+                "path", req.getRequestURI(),
+                "method", req.getMethod(),
+                "timestamp", Instant.now().toString()
+        ));
+    }
+
     @ExceptionHandler(InvalidCurrentPasswordException.class)
     public ResponseEntity<Map<String, Object>> handleInvalidCurrentPassword(
             InvalidCurrentPasswordException ex, HttpServletRequest req) {

@@ -19,6 +19,9 @@ public class UserRequest {
     private String username;
     private String password;              // already BCrypted
 
+    private String googleSub;
+    private String appleSub;
+
     private String country;
     private String state;
     private String city;

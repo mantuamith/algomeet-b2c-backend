@@ -48,13 +48,6 @@ server:
   port: 8082
 
 # ===============================
-# ALGOMEET CONFIG
-# ===============================
-algomeet:
-  onboarding:
-    default-password: ${ALGOMEET_ONBOARDING_DEFAULT_PASSWORD}
-
-# ===============================
 # LOGGING
 # ===============================
 logging:

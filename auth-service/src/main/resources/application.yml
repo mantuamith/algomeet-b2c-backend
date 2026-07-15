@@ -72,6 +72,14 @@ jwt:
   accessTtlMinutes: 30
   refreshTtlDays: 7
 
+algomeet:
+  oauth:
+    google:
+      # Comma-separated list of accepted audiences (web + iOS + Android client IDs)
+      client-ids: ${GOOGLE_OAUTH_CLIENT_IDS:CHANGE_ME.apps.googleusercontent.com}
+    apple:
+      # Services ID (web) or bundle ID (native) used as the token audience
+      client-id: ${APPLE_OAUTH_CLIENT_ID:com.algomeet.b2c}
 
 feign:
   client:
