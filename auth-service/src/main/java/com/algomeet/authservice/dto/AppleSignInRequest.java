@@ -24,4 +24,7 @@ public class AppleSignInRequest {
      */
     private String firstName;
     private String lastName;
+
+    /** Optional FCM registration token for push notifications */
+    private String deviceToken;
 }

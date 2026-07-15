@@ -131,6 +131,16 @@ public class AuthService {
 
         CreateUserResult result = userClient.createUser(userRequest);
 
+        if (StringUtils.hasText(request.getDeviceToken())) {
+            try {
+                userClient.updateDeviceTypeAndToken(
+                        result.getUser().getId(), request.getDeviceType().name(), request.getDeviceToken());
+            } catch (Exception ex) {
+                log.warn("REGISTER: failed to update device token userId={} reason={}",
+                        result.getUser().getId(), ex.getMessage());
+            }
+        }
+
         AuthResponse tokens = issueTokensFor(result.getUser(), request.getDeviceId(), false);
         if (tokens.isSuccess()) {
             tokens.setCode(ResponseCode.AUTH_REGISTER_SUCCESS.getCode());

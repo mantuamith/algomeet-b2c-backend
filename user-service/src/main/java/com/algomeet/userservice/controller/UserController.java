@@ -264,6 +264,23 @@ public class UserController {
         return ResponseEntity.ok(Map.of("message", "User deleted successfully"));
     }
 
+    // ---------------- DEVICE / PUSH TOKEN ----------------
+    @PostMapping("/{id}/update-log-in-device")
+    public ResponseEntity<Void> updateDeviceTypeAndToken(
+            @PathVariable Long id,
+            @RequestParam String deviceType,
+            @RequestParam String deviceToken) {
+
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("User not found"));
+
+        user.setDeviceType(deviceType);
+        user.setDeviceToken(deviceToken);
+        userRepository.save(user);
+
+        return ResponseEntity.ok().build();
+    }
+
     // ---------------- SESSION ----------------
     @PostMapping("/{id}/session")
     public ResponseEntity<Map<String, String>> startSession(

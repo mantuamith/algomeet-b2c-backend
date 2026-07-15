@@ -16,6 +16,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Locale;
@@ -38,6 +39,7 @@ public class SocialAuthService {
     public AuthResponse signInWithGoogle(GoogleSignInRequest request) {
         SocialIdentity identity = googleVerifier.verify(request.getIdToken());
         UserResponse user = findOrCreate(GOOGLE, identity);
+        updateDeviceToken(user, request.getDeviceType().name(), request.getDeviceToken());
         return authService.issueTokensFor(user, request.getDeviceId(), false);
     }
 
@@ -45,7 +47,20 @@ public class SocialAuthService {
         SocialIdentity identity = appleVerifier.verify(
                 request.getIdentityToken(), request.getFirstName(), request.getLastName());
         UserResponse user = findOrCreate(APPLE, identity);
+        updateDeviceToken(user, request.getDeviceType().name(), request.getDeviceToken());
         return authService.issueTokensFor(user, request.getDeviceId(), false);
+    }
+
+    private void updateDeviceToken(UserResponse user, String deviceType, String deviceToken) {
+        if (!StringUtils.hasText(deviceToken)) {
+            return;
+        }
+        try {
+            userClient.updateDeviceTypeAndToken(user.getId(), deviceType, deviceToken);
+        } catch (Exception ex) {
+            log.warn("SOCIAL_SIGN_IN: failed to update device token userId={} reason={}",
+                    user.getId(), ex.getMessage());
+        }
     }
 
     private UserResponse findOrCreate(String provider, SocialIdentity identity) {

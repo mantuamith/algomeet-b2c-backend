@@ -16,4 +16,7 @@ public class GoogleSignInRequest {
 
     @NotNull(message = "deviceType is required and must be one of [WEB, ANDROID, IOS, DESKTOP]")
     private DeviceType deviceType;
+
+    /** Optional FCM registration token for push notifications */
+    private String deviceToken;
 }

@@ -85,6 +85,13 @@ public class User {
      */
     private String deviceType;
 
+    /**
+     * FCM registration token for the active device. Used by notification-service
+     * to deliver push notifications when the user has no live WebSocket session.
+     */
+    @Column(name = "device_token", length = 512)
+    private String deviceToken;
+
     @Column(name = "account_status", length = 20)
     private String accountStatus = "PROVISIONED";
 

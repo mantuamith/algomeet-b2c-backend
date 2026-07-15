@@ -460,8 +460,17 @@ public class AuthController implements AuthControllerDoc{
 
                 AuthResponse finalTokens =
                         authService.issueTokensFor(user, request.getDeviceId(), override);
-                // Update user used to login device token
-                // userClient.updateDeviceTypeAndToken(user.getId(), request.getDeviceType().name(), request.getDeviceToken());
+
+                // Update FCM push token for the device that just logged in
+                if (StringUtils.hasLength(request.getDeviceToken())) {
+                    try {
+                        userClient.updateDeviceTypeAndToken(
+                                user.getId(), request.getDeviceType().name(), request.getDeviceToken());
+                    } catch (Exception ex) {
+                        log.warn("LOGIN: failed to update device token userId={} reason={}",
+                                user.getId(), ex.getMessage());
+                    }
+                }
                 // if (StringUtils.hasLength(request.getLang())) {
                 // Update to user preferred language
                 // UserProfileUpdateRequest userProfileUpdateRequest = new UserProfileUpdateRequest();

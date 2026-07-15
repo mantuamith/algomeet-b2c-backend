@@ -39,11 +39,6 @@ ws:
 jwt:
   secret: ${SPRING_JWT_SECRET}
 
-#apple-apns:
-#  env: ${SPRING_APPLE_ENV_TYPE}
-#  bundle-id: in.algoframe.algomeet
-#  team-id: ${SPRING_APPLE_TEAM_ID}
-
 fcm:
   service-account-path: /opt/keys/firebase-service-account.json
   project-id: tippni-messenger
