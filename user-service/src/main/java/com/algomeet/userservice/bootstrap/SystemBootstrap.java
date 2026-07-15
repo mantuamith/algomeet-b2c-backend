@@ -63,7 +63,6 @@ public class SystemBootstrap implements CommandLineRunner {
 
         admin.setFirstName(adminCfg.getFirstName());
         admin.setLastName(adminCfg.getLastName());
-        admin.setDepartmentName(adminCfg.getDepartmentName());
         admin.setLang(adminCfg.getLang());
 
         admin.setRoleId(superAdminRole.getId());

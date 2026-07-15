@@ -25,8 +25,6 @@ public class BootstrapProperties {
 
         private String password;
 
-        private String departmentName;
-
         private String firstName = "System";
 
         private String lastName = "Administrator";

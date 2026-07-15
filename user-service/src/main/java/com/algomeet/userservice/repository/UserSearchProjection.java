@@ -30,6 +30,4 @@ public interface UserSearchProjection {
 
     String getAccountStatus();
 
-    String getDepartmentName();
-
 }

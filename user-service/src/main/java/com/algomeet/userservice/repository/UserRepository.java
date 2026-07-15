@@ -53,12 +53,9 @@ u.loginTypePolicy as loginTypePolicy,
 u.tenantId as tenantId,
 u.lang as lang,
 u.passwordResetRequired as passwordResetRequired,
-u.accountStatus as accountStatus,
-d.name as departmentName
+u.accountStatus as accountStatus
 FROM User u
 LEFT JOIN Role r ON r.id = u.roleId
-LEFT JOIN UserDepartment ud ON ud.userId = u.id
-LEFT JOIN Department d ON d.id = ud.departmentId
 """)
     Page<UserSearchProjection> searchUsers(Pageable pageable);
 

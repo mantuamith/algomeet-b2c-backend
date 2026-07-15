@@ -33,7 +33,6 @@ public class UserResponse implements SecuredDto{
     private Short loginTypePolicy;
     private String activeDeviceId;
     private UUID userKey;
-    private String departmentName;
     /**
      * Coming from Apple APN, or Google Firebase
      */
@@ -64,11 +63,6 @@ public class UserResponse implements SecuredDto{
             try {
                 this.loginTypePolicy = Short.valueOf((String) ltp);
             } catch (NumberFormatException ignored) {}
-        }
-
-        Object dept = map.get("departmentName");
-        if (dept != null) {
-            this.departmentName = dept.toString();
         }
 
         // ✅ FIXED — safely read Boolean
