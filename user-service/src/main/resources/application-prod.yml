@@ -54,18 +54,6 @@ algomeet:
   onboarding:
     default-password: ${ALGOMEET_ONBOARDING_DEFAULT_PASSWORD}
 
-  bootstrap:
-    enabled: ${BOOTSTRAP_ENABLED:false}   # ✅ disable in prod by default
-    tenant-id: ${BOOTSTRAP_TENANT_ID:0}
-
-    admin:
-      username: ${BOOTSTRAP_ADMIN_USERNAME}
-      email: ${BOOTSTRAP_ADMIN_EMAIL}
-      password: ${BOOTSTRAP_ADMIN_PASSWORD}
-      firstName: ${BOOTSTRAP_ADMIN_FIRSTNAME:System}
-      lastName: ${BOOTSTRAP_ADMIN_LASTNAME:Administrator}
-      lang: ${BOOTSTRAP_ADMIN_LANG:en}
-
 # ===============================
 # LOGGING
 # ===============================
