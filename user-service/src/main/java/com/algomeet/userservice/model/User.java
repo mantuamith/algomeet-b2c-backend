@@ -28,7 +28,6 @@ public class User {
 
     private String firstName;
     private String lastName;
-    private String departmentName;
 
     @Column(unique = true, nullable = false)
     private String username;

@@ -2,13 +2,9 @@ package com.algomeet.userservice.service;
 
 import com.algomeet.userservice.dto.BulkUploadResult;
 import com.algomeet.userservice.exception.BulkUploadException;
-import com.algomeet.userservice.model.Department;
 import com.algomeet.userservice.model.Role;
 import com.algomeet.userservice.model.User;
-import com.algomeet.userservice.model.UserDepartment;
-import com.algomeet.userservice.repository.DepartmentRepository;
 import com.algomeet.userservice.repository.RoleRepository;
-import com.algomeet.userservice.repository.UserDepartmentRepository;
 import com.algomeet.userservice.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.csv.CSVFormat;
@@ -28,9 +24,7 @@ public class UserBulkUploadService {
 
     private final UserRepository userRepository;
     private final RoleRepository roleRepository;
-    private final DepartmentRepository departmentRepository;
     private final PasswordEncoder passwordEncoder;
-    private final UserDepartmentRepository userDepartmentRepository;
 
     public BulkUploadResult process(MultipartFile file) throws Exception {
 
@@ -89,7 +83,6 @@ public class UserBulkUploadService {
                 String phone = record.get("phone");
                 String username = record.get("username");
                 String roleName = record.get("role");
-                String departmentName = record.get("department");
 
                 String emailKey = email.toLowerCase();
                 String usernameKey = username.toLowerCase();
@@ -130,12 +123,6 @@ public class UserBulkUploadService {
                 roleRepository.findByName(roleName)
                         .orElseThrow(() -> new BulkUploadException("Invalid role: " + roleName));
 
-                // ===============================
-                // DEPARTMENT VALIDATION
-                // ===============================
-                departmentRepository.findByNameAndIsDeletedFalse(departmentName)
-                        .orElseThrow(() -> new BulkUploadException("Invalid department: " + departmentName));
-
                 validRecords.add(record);
 
             } catch (Exception ex) {
@@ -156,14 +143,9 @@ public class UserBulkUploadService {
                 String email = record.get("email");
                 String phone = record.get("phone");
                 String roleName = record.get("role");
-                String departmentName = record.get("department");
 
                 Role role = roleRepository.findByName(roleName)
                         .orElseThrow(() -> new BulkUploadException("Invalid role: " + roleName));
-
-                Department department = departmentRepository
-                        .findByNameAndIsDeletedFalse(departmentName)
-                        .orElseThrow(() -> new BulkUploadException("Invalid department: " + departmentName));
 
                 User user = new User();
 
@@ -176,15 +158,8 @@ public class UserBulkUploadService {
                 user.setRoleId(role.getId());
                 user.setTenantId(1);
                 user.setLang("en");
-                user.setDepartmentName(departmentName);
 
-                user = userRepository.save(user);
-
-                UserDepartment mapping = new UserDepartment();
-                mapping.setUserId(user.getId());
-                mapping.setDepartmentId(department.getId());
-
-                userDepartmentRepository.save(mapping);
+                userRepository.save(user);
 
                 created++;
 

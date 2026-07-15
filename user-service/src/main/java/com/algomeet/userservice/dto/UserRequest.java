@@ -38,10 +38,6 @@ public class UserRequest {
     /** User preferred language */
     private String lang;
 
-
-    // Used to assign user to department during creation
-    private Long departmentId;
-
     //Set to true if user is a new user
     private GENDER gender;
 

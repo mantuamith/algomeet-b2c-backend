@@ -65,7 +65,6 @@ algomeet:
       password: "Admin@123"
       firstName: "System"
       lastName: "Administrator"
-      departmentName: "IT System Admin"
       lang: "en"
 
 logging:

@@ -33,8 +33,6 @@ public class UserController {
     private final UserRepository userRepository;
     private final UserProfileRepository userProfileRepository;
     private final RoleRepository roleRepository;
-    private final UserDepartmentRepository userDepartmentRepository;
-    private final DepartmentRepository departmentRepository;
     private final UserQueryService userQueryService;
     private final PasswordEncoder passwordEncoder;
     private final OnboardingProperties onboardingProperties;
@@ -104,18 +102,6 @@ public class UserController {
             profile.setRegion(request.getState());
 
             userProfileRepository.save(profile);
-            if (request.getDepartmentId() != null) {
-
-                Department dept = departmentRepository.findById(request.getDepartmentId())
-                        .orElseThrow(() -> new IllegalArgumentException("Invalid department"));
-
-                UserDepartment mapping = new UserDepartment();
-                mapping.setUserId(user.getId());
-                mapping.setDepartmentId(dept.getId());
-
-                userDepartmentRepository.save(mapping);
-            }
-
 
             return ResponseEntity.ok(Map.of(
                     "code", ResponseCode.AUTH_REGISTER_SUCCESS.getCode(),
@@ -218,71 +204,6 @@ public class UserController {
         return ResponseEntity.ok().build();
     }
 
-    @GetMapping("/by-department/{departmentId}")
-    public List<UserDto> getUsersByDepartment(@PathVariable Long departmentId) {
-
-        List<UserDepartment> mappings = userDepartmentRepository.findByDepartmentId(departmentId);
-
-        List<Long> userIds = mappings.stream()
-                .map(UserDepartment::getUserId)
-                .toList();
-
-        List<User> users = userRepository.findAllById(userIds);
-
-        return users.stream()
-                .map(UserController::toDto)
-                .toList();
-    }
-
-    @PutMapping("/{userId}/department/{departmentId}")
-    public ResponseEntity<?> assignDepartment(@PathVariable Long userId,
-                                              @PathVariable Long departmentId) {
-
-        // validate user
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new RuntimeException("User not found"));
-
-        // validate department
-        Department dept = departmentRepository.findById(departmentId)
-                .filter(d -> !d.isDeleted())
-                .orElseThrow(() -> new RuntimeException("Department not found"));
-
-        // remove old mapping (1 department per user for now)
-        userDepartmentRepository.deleteAll(
-                userDepartmentRepository.findByUserId(userId)
-        );
-
-        // create new mapping
-        UserDepartment mapping = new UserDepartment();
-        mapping.setUserId(userId);
-        mapping.setDepartmentId(departmentId);
-
-        userDepartmentRepository.save(mapping);
-
-        return ResponseEntity.ok(Map.of(
-                "message", "Department assigned successfully",
-                "userId", userId,
-                "department", dept.getName()
-        ));
-    }
-
-
-    @GetMapping("/{userId}/departments")
-    public ResponseEntity<List<Department>> getUserDepartments(@PathVariable Long userId) {
-
-        List<UserDepartment> mappings = userDepartmentRepository.findByUserId(userId);
-
-        List<Long> deptIds = mappings.stream()
-                .map(UserDepartment::getDepartmentId)
-                .toList();
-
-        List<Department> departments = departmentRepository.findAllById(deptIds)
-                .stream()
-                .filter(d -> !d.isDeleted())
-                .toList();
-
-        return ResponseEntity.ok(departments);
-    }
     /**
      * Fetch current active sid by email (used by JWT filter to invalidate old tokens instantly).
      */

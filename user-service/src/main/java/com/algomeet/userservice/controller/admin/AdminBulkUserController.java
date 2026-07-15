@@ -35,8 +35,6 @@ public class AdminBulkUserController {
 
     private final UserRepository userRepository;
     private final RoleRepository roleRepository;
-    private final DepartmentRepository departmentRepository;
-    private final UserDepartmentRepository userDepartmentRepository;
     private final PasswordEncoder passwordEncoder;
     private final OnboardingProperties onboardingProperties;
     private final UserBulkUploadService userBulkUploadService;

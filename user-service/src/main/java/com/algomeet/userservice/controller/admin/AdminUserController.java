@@ -25,8 +25,6 @@ public class AdminUserController {
 
     private final UserRepository userRepository;
     private final RoleRepository roleRepository;
-    private final DepartmentRepository departmentRepository;
-    private final UserDepartmentRepository userDepartmentRepository;
     private final PasswordEncoder passwordEncoder;
 
     // ---------------- CREATE USER ----------------
@@ -68,26 +66,6 @@ public class AdminUserController {
 
         // ✅ Save FIRST
         user = userRepository.save(user);
-
-        String department = "";
-
-        if (request.getDepartmentId() != null) {
-
-            Department dept = departmentRepository.findById(request.getDepartmentId())
-                    .filter(d -> !d.isDeleted())
-                    .orElseThrow(() -> new ResourceNotFoundException("Department not found"));
-
-            UserDepartment mapping = new UserDepartment();
-            mapping.setUserId(user.getId());
-            mapping.setDepartmentId(dept.getId());
-
-            userDepartmentRepository.save(mapping);
-
-            department = dept.getName();
-        }
-
-        user.setDepartmentName(department);
-        userRepository.save(user);
 
         UserResponse response = new UserResponse(user);
 
@@ -131,7 +109,6 @@ public class AdminUserController {
 
         userRepository.save(user);
 
-        userDepartmentRepository.deleteByUserId(user.getId());
         UserResponse response = new UserResponse(user);
 
         return ResponseEntity.ok(

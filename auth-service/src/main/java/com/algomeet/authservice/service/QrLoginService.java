@@ -156,7 +156,6 @@ public class QrLoginService {
                 .loginTypePolicy(user.getLoginTypePolicy())
                 .activeDeviceId(user.getActiveDeviceId())
                 .userKey(user.getUserKey())
-                .departmentName(user.getDepartmentName())
                 .deviceToken(user.getDeviceToken())
                 .deviceType(user.getDeviceType())
                 .tenantId(user.getTenantId())

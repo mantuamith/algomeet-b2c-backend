@@ -47,9 +47,6 @@ public class UserQueryService {
                     r.setPasswordResetRequired(p.getPasswordResetRequired());
                     r.setAccountStatus(p.getAccountStatus());
 
-                    // department
-                    r.setDepartmentName(p.getDepartmentName());
-
                     return r;
                 }).toList();
 
