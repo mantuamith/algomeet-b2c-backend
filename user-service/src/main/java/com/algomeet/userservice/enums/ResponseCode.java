@@ -9,7 +9,6 @@ public enum ResponseCode {
     AUTH_DUPLICATE_EMAIL("AUTH_DUPLICATE_EMAIL","Email already exists.", HttpStatus.CONFLICT.value()),
     AUTH_DUPLICATE_USERNAME("AUTH_DUPLICATE_USERNAME","User name already exists", HttpStatus.CONFLICT.value()),
     SUCCESS("SUCCESS", "success", HttpStatus.OK.value()),
-    BRANDING_UPLOAD_SUCCESS("LOGO_UPLOAD_SUCCESS", "Logo uploaded successfully", HttpStatus.OK.value()),
     APP_BOOTSTRAP_SUCCESS("APP_BOOTSTRAP_SUCCESS", "App bootstrap config", HttpStatus.OK.value());
 
     private final String code;

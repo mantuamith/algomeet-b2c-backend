@@ -1,9 +1,7 @@
 package com.algomeet.userservice.bootstrap;
 
-import com.algomeet.userservice.dto.OrganizationSettings;
 import com.algomeet.userservice.model.Role;
 import com.algomeet.userservice.model.User;
-import com.algomeet.userservice.repository.OrganizationSettingsRepository;
 import com.algomeet.userservice.repository.RoleRepository;
 import com.algomeet.userservice.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -24,9 +22,6 @@ public class SystemBootstrap implements CommandLineRunner {
     private final RoleRepository roleRepository;
     private final PasswordEncoder passwordEncoder;
 
-    // ✅ NEW
-    private final OrganizationSettingsRepository orgRepo;
-
     @Override
     public void run(String... args) {
 
@@ -42,10 +37,7 @@ public class SystemBootstrap implements CommandLineRunner {
         ensureRole("ADMIN", "Organization Administrator", true);
         ensureRole("USER", "Standard User", true);
 
-        // ---------------- STEP 1B: ORG (SINGLE ROW) ----------------
-        ensureOrganization();
-
-        // ---------------- STEP 1C: SUPER ADMIN ----------------
+        // ---------------- STEP 1B: SUPER ADMIN ----------------
         if (userRepository.count() > 0) {
             log.info("Users already exist. Admin bootstrap skipped.");
             return;
@@ -87,23 +79,5 @@ public class SystemBootstrap implements CommandLineRunner {
                     log.info("✔ Role created: {}", name);
                     return saved;
                 });
-    }
-
-
-    private void ensureOrganization() {
-        orgRepo.findTopByOrderByIdAsc().ifPresentOrElse(
-                org -> log.info("✔ Organization already initialized"),
-                () -> {
-                    OrganizationSettings org = new OrganizationSettings();
-                    org.setBrandName("Algomeet"); // ✅ updated
-                    org.setDomain("localhost");
-                    org.setSupportEmail("support@algomeet.local");
-                    org.setSupportPhone(null);
-                    org.setLogoUrl(null);
-
-                    orgRepo.save(org);
-                    log.info("✔ Organization initialized");
-                }
-        );
     }
 }
