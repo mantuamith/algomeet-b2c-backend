@@ -49,10 +49,6 @@ server:
   port: 8082
 
 algomeet:
-  branding:
-    storage-path: /tmp/algomeet/branding     # dev safe path
-    logo-file-name: logo.png
-    public-url: /public/branding
   onboarding:
     default-password: ${ALGOMEET_ONBOARDING_DEFAULT_PASSWORD:Welcome@123}
   bootstrap:
