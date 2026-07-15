@@ -53,7 +53,8 @@ public class AuthController implements AuthControllerDoc{
 
 
     private final UserClient userClient;
-    private final UserProfileService userProfileService;    
+    private final UserProfileService userProfileService;
+    private final SocialAuthService socialAuthService;
 
     // ---------- Helpers (masking, safe logs) ----------
     private String mLogin(String v){
@@ -103,21 +104,6 @@ public class AuthController implements AuthControllerDoc{
                             HttpStatus.INTERNAL_SERVER_ERROR.value()
                     ));
         }
-    }
-
-    @PostMapping("/password/first-reset")
-    public ResponseEntity<AuthResponse> firstPasswordReset(
-            @RequestBody FirstPasswordResetRequest request
-    ) {
-
-        authService.completeFirstLoginReset(request);
-
-        return ResponseEntity.ok(
-                AuthResponse.success(
-                        ResponseCode.AUTH_PASSWORD_RESET_SUCCESS,
-                        null
-                )
-        );
     }
 
     @PostMapping("/change-password")
@@ -367,6 +353,49 @@ public class AuthController implements AuthControllerDoc{
         return ResponseEntity.ok(CommonResponse.success(qrResponseCode(response), response));
     }
 
+    // ----------------- Self-Registration ---------------
+    @PostMapping("/register")
+    public ResponseEntity<AuthResponse> register(
+            @Valid @RequestBody RegisterRequest request
+    ) {
+        log.info("REGISTER: attempt email={} deviceType={}", mLogin(request.getEmail()), request.getDeviceType());
+
+        AuthResponse response = authService.register(request);
+
+        log.info("REGISTER: success email={}", mLogin(request.getEmail()));
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    // ----------------- Social Sign-In -------------------
+    @PostMapping("/social/google")
+    public ResponseEntity<AuthResponse> signInWithGoogle(
+            @Valid @RequestBody GoogleSignInRequest request
+    ) {
+        log.info("GOOGLE_SIGN_IN: attempt deviceType={}", request.getDeviceType());
+
+        AuthResponse response = socialAuthService.signInWithGoogle(request);
+
+        log.info("GOOGLE_SIGN_IN: success email={}",
+                response.getUser() != null ? mLogin(response.getUser().getEmail()) : "unknown");
+
+        return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/social/apple")
+    public ResponseEntity<AuthResponse> signInWithApple(
+            @Valid @RequestBody AppleSignInRequest request
+    ) {
+        log.info("APPLE_SIGN_IN: attempt deviceType={}", request.getDeviceType());
+
+        AuthResponse response = socialAuthService.signInWithApple(request);
+
+        log.info("APPLE_SIGN_IN: success email={}",
+                response.getUser() != null ? mLogin(response.getUser().getEmail()) : "unknown");
+
+        return ResponseEntity.ok(response);
+    }
+
     @PostMapping("/login")
     public ResponseEntity<AuthResponse> login(
             @Valid @RequestBody LoginRequest request
@@ -395,19 +424,6 @@ public class AuthController implements AuthControllerDoc{
                 request.getLogin(),
                 request.getPassword()
         );
-
-        // 🔴 PASSWORD RESET REQUIRED
-        if (auth != null &&
-                ResponseCode.AUTH_PASSWORD_RESET_REQUIRED.getCode().equals(auth.getCode())) {
-
-            return ResponseEntity.ok(
-                    AuthResponse.failure(
-                            ResponseCode.AUTH_PASSWORD_RESET_REQUIRED.getCode(),
-                            "Reset your password to continue.",
-                            HttpStatus.OK.value()
-                    )
-            );
-        }
 
         // 🔴 INVALID CREDENTIALS
         if (auth == null ||

@@ -8,6 +8,15 @@ services:
       POSTGRES_DB: chatdb
     ports:
       - "5432:5432"
+  postgres-app:
+    image: postgres:15
+    container_name: postgres-app
+    environment:
+      POSTGRES_USER: algomeet
+      POSTGRES_PASSWORD: algomeet123
+      POSTGRES_DB: algomeet
+    ports:
+      - "5433:5432"
   mongodb:
     image: mongo:6
     container_name: mongodb
@@ -41,6 +50,44 @@ services:
     ports:
       - "8097:8097"
       - "8098:8098"
+  user-service:
+    build:
+      context: ./user-service
+    container_name: user-service
+    depends_on:
+      - postgres-app
+      - redis
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-app:5432/algomeet
+      SPRING_DATASOURCE_USERNAME: algomeet
+      SPRING_DATASOURCE_PASSWORD: algomeet123
+      SPRING_JWT_SECRET: Y0h4TkFxWkd6Um9TTktOVlFobU9naFN3SzY5cWhVY08=
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: 6379
+      REDIS_PASSWORD: ""
+    ports:
+      - "8082:8082"
+  auth-service:
+    build:
+      context: ./auth-service
+    container_name: auth-service
+    depends_on:
+      - postgres-app
+      - redis
+      - user-service
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-app:5432/algomeet
+      SPRING_DATASOURCE_USERNAME: algomeet
+      SPRING_DATASOURCE_PASSWORD: algomeet123
+      SPRING_JWT_SECRET: Y0h4TkFxWkd6Um9TTktOVlFobU9naFN3SzY5cWhVY08=
+      SPRING_OTP_SECRET: CHANGE_ME_ADD_SECRET_PEPPER
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: 6379
+      REDIS_PASSWORD: ""
+      GOOGLE_OAUTH_CLIENT_IDS: local-test.apps.googleusercontent.com
+      APPLE_OAUTH_CLIENT_ID: com.algomeet.b2c
+    ports:
+      - "8081:8081"
   coturn:
     image: instrumentisto/coturn
     container_name: coturn

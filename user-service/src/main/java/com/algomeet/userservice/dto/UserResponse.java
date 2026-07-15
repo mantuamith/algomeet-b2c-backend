@@ -15,6 +15,8 @@ public class UserResponse {
     private String role;
     private boolean enabled;
     private String activeDeviceId;
+    private String googleSub;
+    private String appleSub;
 
 
     /**
@@ -27,7 +29,6 @@ public class UserResponse {
     private String deviceType;
 
     private String userKey;
-    private Boolean passwordResetRequired;
     private String accountStatus;
 
 
@@ -49,11 +50,12 @@ public class UserResponse {
         this.loginTypePolicy = user.getLoginTypePolicy(); // <-- added
         this.role = user.getRole() != null ? user.getRole().getName() : null;
         this.activeDeviceId = user.getActiveDeviceId();
+        this.googleSub = user.getGoogleSub();
+        this.appleSub = user.getAppleSub();
 
         if(user.getUserKey() != null) {
         	this.userKey = user.getUserKey().toString();
         }
-        this.passwordResetRequired = user.getPasswordResetRequired();
         this.accountStatus = user.getAccountStatus();
         
         this.tenantId = user.getTenantId();

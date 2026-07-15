@@ -6,7 +6,6 @@ import com.algomeet.userservice.dto.UserLookupResponse;
 import com.algomeet.userservice.enums.ResponseCode;
 import com.algomeet.userservice.dto.UserRequest;
 import com.algomeet.userservice.dto.UserResponse;
-import com.algomeet.userservice.config.OnboardingProperties;
 import com.algomeet.userservice.model.*;
 import com.algomeet.userservice.repository.*;
 
@@ -35,7 +34,6 @@ public class UserController {
     private final RoleRepository roleRepository;
     private final UserQueryService userQueryService;
     private final PasswordEncoder passwordEncoder;
-    private final OnboardingProperties onboardingProperties;
 
 
     // ---------------- CREATE USER ----------------
@@ -64,11 +62,12 @@ public class UserController {
                             "fields", List.of("username")));
         }
 
-        // -------- Resolve Role --------
+        // -------- Resolve Role (defaults to USER for self-registration) --------
         String roleName = Optional.ofNullable(request.getRole())
                 .map(String::trim)
+                .filter(r -> !r.isBlank())
                 .map(String::toUpperCase)
-                .orElseThrow(() -> new IllegalArgumentException("Role is required"));
+                .orElse("USER");
 
         Role role = roleRepository.findByName(roleName)
                 .orElseThrow(() -> new IllegalArgumentException("Invalid role: " + roleName));
@@ -79,11 +78,14 @@ public class UserController {
         user.setEmail(request.getEmail());
         user.setPassword(request.getPassword());
         user.setPhone(request.getPhone());
+        user.setGoogleSub(request.getGoogleSub());
+        user.setAppleSub(request.getAppleSub());
         user.setEmailVerified(Boolean.TRUE.equals(request.getIsEmailVerified()));
         user.setPhoneVerified(Boolean.TRUE.equals(request.getIsPhoneVerified()));
         user.setTenantId(request.getTenantId());
         user.setRoleId(role.getId()); // ✅ FK stored here
         user.setLang(request.getLang());
+        user.setAccountStatus("ACTIVE");
 
         if (request.getLoginTypePolicy() != null)
             user.setLoginTypePolicy(request.getLoginTypePolicy().shortValue());
@@ -126,23 +128,6 @@ public class UserController {
         user.setPassword(passwordHash); // already BCrypted by auth-service
         userRepository.save(user);
         return ResponseEntity.ok().build();
-    }
-
-    @PutMapping("/{id}/password/reset-default")
-    public ResponseEntity<UserResponse> resetPasswordToDefault(@PathVariable Long id) {
-
-        User user = userRepository.findById(id)
-                .filter(u -> !u.isDeleted())
-                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
-
-        user.setPassword(passwordEncoder.encode(onboardingProperties.getDefaultPassword()));
-        user.setPasswordResetRequired(true);
-        user.setActiveDeviceId(null);
-        user.setActiveSessionId(null);
-
-        userRepository.save(user);
-
-        return ResponseEntity.ok(new UserResponse(user));
     }
 
     @GetMapping("/lookup/exact")
@@ -196,7 +181,6 @@ public class UserController {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
-        user.setPasswordResetRequired(false);
         user.setAccountStatus("ACTIVE");
 
         userRepository.save(user);
@@ -222,6 +206,43 @@ public class UserController {
                 .or(() -> userRepository.findByUsernameIgnoreCaseAndIsDeletedFalse(key));
         return user.map(u -> ResponseEntity.ok(new UserResponse(u)))
                 .orElse(ResponseEntity.notFound().build());
+    }
+
+    // ---------------- SOCIAL LOOKUP ----------------
+    @GetMapping("/by-google-sub/{sub}")
+    public ResponseEntity<UserResponse> getUserByGoogleSub(@PathVariable String sub) {
+        return userRepository.findByGoogleSubAndIsDeletedFalse(sub)
+                .map(u -> ResponseEntity.ok(new UserResponse(u)))
+                .orElse(ResponseEntity.notFound().build());
+    }
+
+    @GetMapping("/by-apple-sub/{sub}")
+    public ResponseEntity<UserResponse> getUserByAppleSub(@PathVariable String sub) {
+        return userRepository.findByAppleSubAndIsDeletedFalse(sub)
+                .map(u -> ResponseEntity.ok(new UserResponse(u)))
+                .orElse(ResponseEntity.notFound().build());
+    }
+
+    // ---------------- SOCIAL LINK ----------------
+    @PutMapping("/{id}/link-social")
+    public ResponseEntity<UserResponse> linkSocialAccount(
+            @PathVariable Long id,
+            @RequestParam String provider,
+            @RequestParam String sub) {
+
+        User user = userRepository.findById(id)
+                .filter(u -> !u.isDeleted())
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+
+        switch (provider.toUpperCase(Locale.ROOT)) {
+            case "GOOGLE" -> user.setGoogleSub(sub);
+            case "APPLE" -> user.setAppleSub(sub);
+            default -> throw new IllegalArgumentException("Unsupported provider: " + provider);
+        }
+
+        userRepository.save(user);
+
+        return ResponseEntity.ok(new UserResponse(user));
     }
 
     // ---------------- GET BY ID ----------------

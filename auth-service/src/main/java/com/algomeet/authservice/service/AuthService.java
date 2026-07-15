@@ -4,12 +4,16 @@ import com.algomeet.authservice.client.SubscriptionClient;
 import com.algomeet.authservice.client.UserClient;
 import com.algomeet.authservice.dto.AuthResponse;
 import com.algomeet.authservice.dto.ChangePasswordRequest;
-import com.algomeet.authservice.dto.FirstPasswordResetRequest;
+import com.algomeet.authservice.dto.CreateUserResult;
+import com.algomeet.authservice.dto.RegisterRequest;
+import com.algomeet.authservice.dto.UserRequest;
 import com.algomeet.authservice.dto.UserResponse;
 import com.algomeet.authservice.exception.InvalidCurrentPasswordException;
+import com.algomeet.authservice.exception.UserAlreadyExistsException;
 import com.algomeet.authservice.session.SidCache;
 import com.algomeet.authservice.token.RefreshTokenStore;
 import com.algomeet.authservice.util.JwtUtil;
+import com.algomeet.authservice.util.UsernameGenerator;
 import com.algomeet.authservice.enums.ResponseCode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.AllArgsConstructor;
@@ -17,10 +21,12 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 @Slf4j
 @Service
@@ -89,6 +95,59 @@ public class AuthService {
                 refreshToken);
     }
 
+    public AuthResponse register(RegisterRequest request) {
+
+        String email = normalize(request.getEmail());
+        String username = StringUtils.hasText(request.getUsername())
+                ? normalize(request.getUsername())
+                : UsernameGenerator.fromEmail(email);
+
+        boolean emailTaken = existsByLogin(email);
+        boolean usernameTaken = existsByLogin(username);
+
+        if (emailTaken && usernameTaken) {
+            throw new UserAlreadyExistsException("Email and username already exist",
+                    Set.of("email", "username"), ResponseCode.AUTH_DUPLICATE_BOTH);
+        }
+        if (emailTaken) {
+            throw new UserAlreadyExistsException("Email already exists",
+                    Set.of("email"), ResponseCode.AUTH_DUPLICATE_EMAIL);
+        }
+        if (usernameTaken) {
+            throw new UserAlreadyExistsException("Username already exists",
+                    Set.of("username"), ResponseCode.AUTH_DUPLICATE_USERNAME);
+        }
+
+        UserRequest userRequest = UserRequest.builder()
+                .email(email)
+                .username(username)
+                .password(passwordEncoder.encode(request.getPassword()))
+                .firstName(request.getFirstName())
+                .lastName(request.getLastName())
+                .role("USER")
+                .lang(StringUtils.hasText(request.getLang()) ? request.getLang() : "en")
+                .isEmailVerified(false)
+                .build();
+
+        CreateUserResult result = userClient.createUser(userRequest);
+
+        AuthResponse tokens = issueTokensFor(result.getUser(), request.getDeviceId(), false);
+        if (tokens.isSuccess()) {
+            tokens.setCode(ResponseCode.AUTH_REGISTER_SUCCESS.getCode());
+            tokens.setMessage(ResponseCode.AUTH_REGISTER_SUCCESS.getMessage());
+            tokens.setStatus(ResponseCode.AUTH_REGISTER_SUCCESS.getHttpStatus());
+        }
+        return tokens;
+    }
+
+    private boolean existsByLogin(String login) {
+        try {
+            return userClient.getUserByLogin(login) != null;
+        } catch (feign.FeignException.NotFound nf) {
+            return false;
+        }
+    }
+
     public AuthResponse validatePassword(String email, String rawPassword) {
         // 0) Basic sanity
         if (email == null || rawPassword == null || email.isBlank() || rawPassword.isBlank()) {
@@ -118,17 +177,6 @@ public class AuthService {
                 return AuthResponse.failure(ResponseCode.AUTH_INVALID_CREDENTIALS);
             }
 
-            if (Boolean.TRUE.equals(user.getPasswordResetRequired())) {
-
-                return AuthResponse.success(
-                        ResponseCode.AUTH_PASSWORD_RESET_REQUIRED,
-                        user,
-                        null,
-                        null
-                );
-            }
-
-
             return AuthResponse.success(ResponseCode.AUTH_LOGIN_SUCCESS, user, null, null);
 
 
@@ -143,21 +191,6 @@ public class AuthService {
             return AuthResponse.failure(ResponseCode.AUTH_LOGIN_FAILED);
 
         }
-    }
-
-    public void completeFirstLoginReset(FirstPasswordResetRequest req) {
-
-        UserResponse user = userClient.getUserByLogin(req.getLogin());
-
-        if (!Boolean.TRUE.equals(user.getPasswordResetRequired())) {
-            throw new RuntimeException("Password reset not required");
-        }
-
-        String hash = passwordEncoder.encode(req.getNewPassword());
-
-        userClient.updatePassword(user.getId(), hash);
-
-        userClient.activateAfterReset(user.getId());
     }
 
     public void changePassword(String login, ChangePasswordRequest req) {

@@ -39,6 +39,13 @@ jwt:
   accessTtlMinutes: 30
   refreshTtlDays: 7
 
+algomeet:
+  oauth:
+    google:
+      client-ids: ${GOOGLE_OAUTH_CLIENT_IDS}
+    apple:
+      client-id: ${APPLE_OAUTH_CLIENT_ID}
+
 feign:
   client:
     user-service:

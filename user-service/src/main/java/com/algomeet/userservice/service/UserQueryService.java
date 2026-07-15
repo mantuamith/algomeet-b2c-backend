@@ -44,7 +44,6 @@ public class UserQueryService {
                     r.setLoginTypePolicy(p.getLoginTypePolicy());
                     r.setTenantId(p.getTenantId());
                     r.setLang(p.getLang());
-                    r.setPasswordResetRequired(p.getPasswordResetRequired());
                     r.setAccountStatus(p.getAccountStatus());
 
                     return r;

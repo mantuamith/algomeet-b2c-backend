@@ -43,7 +43,6 @@ public class UserResponse implements SecuredDto{
     private String deviceType;
     private Integer tenantId;
     private String lang;
-    private Boolean passwordResetRequired;
     private String accountStatus;
 
     @SuppressWarnings("unchecked")
@@ -63,14 +62,6 @@ public class UserResponse implements SecuredDto{
             try {
                 this.loginTypePolicy = Short.valueOf((String) ltp);
             } catch (NumberFormatException ignored) {}
-        }
-
-        // ✅ FIXED — safely read Boolean
-        Object prr = map.get("passwordResetRequired");
-        if (prr instanceof Boolean) {
-            this.passwordResetRequired = (Boolean) prr;
-        } else if (prr instanceof String) {
-            this.passwordResetRequired = Boolean.parseBoolean((String) prr);
         }
 
         // ✅ FIXED — safely read String

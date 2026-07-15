@@ -45,6 +45,12 @@ public class User {
     @Column(unique = true)
     private String phone;
 
+    @Column(name = "google_sub", unique = true)
+    private String googleSub;
+
+    @Column(name = "apple_sub", unique = true)
+    private String appleSub;
+
     /**
      * 0:any, 1:mobile, 2:web, 3:desktop
      * Matches Step-1R migration: login_type_policy SMALLINT NOT NULL DEFAULT 0
@@ -78,9 +84,6 @@ public class User {
      * Value can be (ANDROID, IOS, WEB. HARMONYOS)
      */
     private String deviceType;
-
-    @Column(name = "password_reset_required")
-    private Boolean passwordResetRequired = true;
 
     @Column(name = "account_status", length = 20)
     private String accountStatus = "PROVISIONED";

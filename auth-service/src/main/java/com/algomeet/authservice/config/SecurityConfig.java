@@ -38,6 +38,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/auth/qr/sessions").permitAll()
                         .requestMatchers(HttpMethod.GET, "/auth/qr/sessions/*").permitAll()
                         .requestMatchers("/auth/register", "/auth/login", "/auth/refresh").permitAll()
+                        .requestMatchers("/auth/social/**").permitAll()
                         
                         // Swagger - start
                         .requestMatchers("/swagger-ui.html").permitAll() 

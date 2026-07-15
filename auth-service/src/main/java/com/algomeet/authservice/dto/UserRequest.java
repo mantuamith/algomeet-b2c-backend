@@ -22,6 +22,9 @@ public class UserRequest implements SecuredDto{
     private String username;
     private String password;          // already BCrypt
 
+    private String googleSub;
+    private String appleSub;
+
     private String country;
     private String state;
     private String city;
