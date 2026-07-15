@@ -1,6 +1,5 @@
 package com.algomeet.authservice.client;
 
-import com.algomeet.authservice.dto.LicenseValidationResponse;
 import com.algomeet.authservice.dto.PageResponse;
 import com.algomeet.authservice.dto.UserRequest;
 import com.algomeet.authservice.dto.UserResponse;
@@ -15,9 +14,6 @@ import java.util.UUID;
 @FeignClient(name = "user-service", url = "${feign.client.user-service.url}")
 
 public interface UserClient {
-
-    @GetMapping("/internal/license/validate-login")
-    LicenseValidationResponse validateLogin(@RequestParam("userId") Long userId);
 
     @PostMapping("/internal/users")
     Map<String, Object> createUser(@RequestBody UserRequest request);

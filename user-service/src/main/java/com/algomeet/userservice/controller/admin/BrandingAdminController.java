@@ -3,9 +3,6 @@ package com.algomeet.userservice.controller.admin;
 import com.algomeet.userservice.config.BrandingProperties;
 import com.algomeet.userservice.dto.*;
 import com.algomeet.userservice.enums.ResponseCode;
-import com.algomeet.userservice.exception.LicenseException;
-import com.algomeet.userservice.license.LicenseSeatService;
-import com.algomeet.userservice.license.licensegaurd.LicenseGuard;
 import com.algomeet.userservice.repository.OrganizationSettingsRepository;
 import com.algomeet.userservice.repository.TenantBrandingRepository;
 import com.algomeet.userservice.service.BrandingService;
@@ -24,23 +21,20 @@ import java.util.Map;
 public class BrandingAdminController {
 
     private final BrandingService brandingService;
-    private final LicenseSeatService licenseService;
     private final OrganizationSettingsRepository orgRepo;
     private final BrandingProperties brandingProperties;
     private final TenantBrandingRepository repository;
-    private final LicenseGuard licenseGuard;
 
     @PreAuthorize("hasRole('SUPER_ADMIN')")
     @GetMapping("/status")
     public ApiResponse<BrandingStatusResponse> status() {
 
-        boolean whiteLabel = licenseService.isWhiteLabelEnabled();
         boolean configured = brandingService.isConfigured();
 
         BrandingStatusResponse data = new BrandingStatusResponse(
-                whiteLabel,
+                true,
                 configured,
-                whiteLabel && !configured
+                !configured
         );
 
         return ApiResponse.success(ResponseCode.SUCCESS, data);
@@ -52,12 +46,6 @@ public class BrandingAdminController {
             @RequestPart(value = "file", required = false) MultipartFile file,
             @RequestPart(value = "data", required = false) BrandingUpdateRequest request
     ) throws Exception {
-
-        licenseGuard.assertLicenseActive();
-
-        if (!licenseService.getUsage().isWhiteLabelEnabled()) {
-            throw new LicenseException("White-label not enabled");
-        }
 
         OrganizationSettings org = orgRepo.findTopByOrderByIdAsc()
                 .orElseThrow(() -> new RuntimeException("Org not initialized"));

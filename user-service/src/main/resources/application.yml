@@ -67,17 +67,7 @@ algomeet:
       lastName: "Administrator"
       departmentName: "IT System Admin"
       lang: "en"
-  license:
-    product-code: ALGOMEET
-    license-file-path: /etc/algomeet/license/license.lic
-    public-keys:
-      algoframe-key-2025-01: /etc/algomeet/keys/algoframe-key-2025-01.pub.der
-      algoframe-key-2026-01: /etc/algomeet/keys/algoframe-key-2026-01.pub.der
 
 logging:
   level:
     com.algomeet: DEBUG
-
-license:
-  refresh:
-    ms: 86400000   # 5 minutes

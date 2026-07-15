@@ -5,9 +5,6 @@ import com.algomeet.userservice.dto.UserRequest;
 import com.algomeet.userservice.dto.UserResponse;
 import com.algomeet.userservice.exception.BadRequestException;
 import com.algomeet.userservice.exception.ResourceNotFoundException;
-import com.algomeet.userservice.license.LicenseManagementService;
-import com.algomeet.userservice.license.LicenseSeatService;
-import com.algomeet.userservice.license.licensegaurd.LicenseGuard;
 import com.algomeet.userservice.model.*;
 import com.algomeet.userservice.repository.*;
 import lombok.RequiredArgsConstructor;
@@ -17,7 +14,6 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.multipart.MultipartFile;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -32,36 +28,11 @@ public class AdminUserController {
     private final DepartmentRepository departmentRepository;
     private final UserDepartmentRepository userDepartmentRepository;
     private final PasswordEncoder passwordEncoder;
-    private final LicenseGuard licenseGuard;
-    private final LicenseSeatService licenseSeatService;
-    private final LicenseManagementService licenseService;
-
-
-    @PreAuthorize("hasRole('SUPER_ADMIN')")
-    @PostMapping("/license/upload")
-    public ResponseEntity<ApiResponse<String>> uploadLicense(
-            @RequestParam MultipartFile file) throws Exception {
-
-        String result = licenseService.uploadAndValidate(file);
-
-        return ResponseEntity.ok(
-                ApiResponse.<String>builder()
-                        .success(true)
-                        .message("License uploaded successfully")
-                        .data(result)
-                        .status(200)
-                        .timestamp(Instant.now())
-                        .build()
-        );
-    }
 
     // ---------------- CREATE USER ----------------
     @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN')")
     @PostMapping
     public ResponseEntity<ApiResponse<UserResponse>> createUser(@RequestBody UserRequest request) {
-
-        licenseGuard.assertLicenseActive();
-        licenseSeatService.assertSeatAvailable();
 
         // Soft-delete aware check
         if (userRepository.existsByEmailIgnoreCaseAndIsDeletedFalse(request.getEmail())) {

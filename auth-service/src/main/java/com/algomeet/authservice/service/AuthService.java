@@ -5,7 +5,6 @@ import com.algomeet.authservice.client.UserClient;
 import com.algomeet.authservice.dto.AuthResponse;
 import com.algomeet.authservice.dto.ChangePasswordRequest;
 import com.algomeet.authservice.dto.FirstPasswordResetRequest;
-import com.algomeet.authservice.dto.LicenseValidationResponse;
 import com.algomeet.authservice.dto.UserResponse;
 import com.algomeet.authservice.exception.InvalidCurrentPasswordException;
 import com.algomeet.authservice.session.SidCache;
@@ -41,26 +40,6 @@ public class AuthService {
 
     public AuthResponse issueTokensFor(UserResponse user, String deviceId, boolean overrideExisting) {
 
-        LicenseValidationResponse validation = userClient.validateLogin(user.getId());
-
-        if (!validation.isAllowed()) {
-            ResponseCode code = switch (validation.getCode()) {
-
-                case "LICENSE_EXPIRED" ->
-                        ResponseCode.AUTH_LICENSE_EXPIRED;
-
-                case "SEAT_LIMIT_EXCEEDED" ->
-                        ResponseCode.AUTH_LICENSE_SEAT_LIMIT_EXCEEDED;
-
-                case "LICENSE_NOT_LOADED" ->
-                        ResponseCode.AUTH_LICENSE_NOT_LOADED;
-
-                default ->
-                        ResponseCode.AUTH_LICENSE_VALIDATION_FAILED;
-            };
-
-            return AuthResponse.failure(code);
-        }
         // 1) Start/rotate server-side session to get sid
         //    (POST /internal/users/{id}/session?deviceId=...)
         Map<String, String> session = userClient.startSession(user.getId(), deviceId, null);
@@ -94,17 +73,6 @@ public class AuthService {
     }
 
     public AuthResponse issueCompanionTokensFor(UserResponse user, String sid) {
-
-        LicenseValidationResponse validation = userClient.validateLogin(user.getId());
-        if (!validation.isAllowed()) {
-            ResponseCode code = switch (validation.getCode()) {
-                case "LICENSE_EXPIRED" -> ResponseCode.AUTH_LICENSE_EXPIRED;
-                case "SEAT_LIMIT_EXCEEDED" -> ResponseCode.AUTH_LICENSE_SEAT_LIMIT_EXCEEDED;
-                case "LICENSE_NOT_LOADED" -> ResponseCode.AUTH_LICENSE_NOT_LOADED;
-                default -> ResponseCode.AUTH_LICENSE_VALIDATION_FAILED;
-            };
-            return AuthResponse.failure(code);
-        }
 
         if (sid == null || sid.isBlank()) {
             return AuthResponse.failure(ResponseCode.AUTH_SESSION_REVOKED);
@@ -243,12 +211,6 @@ public class AuthService {
         if (user == null) {
             return AuthResponse.failure(ResponseCode.AUTH_LOGIN_FAILED);
         }
-        var validation = userClient.validateLogin(user.getId());
-
-        if (!validation.isAllowed()) {
-            return AuthResponse.failure(ResponseCode.AUTH_LOGIN_BLOCKED);
-        }
-
         // 4) compare with server-authoritative SID
         String currentSid = sidCache.getCurrentSid(email); // your existing cache
         if (currentSid == null || !currentSid.equals(sidFromRt)) {

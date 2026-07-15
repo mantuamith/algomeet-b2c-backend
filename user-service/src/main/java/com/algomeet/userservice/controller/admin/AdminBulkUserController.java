@@ -1,10 +1,8 @@
 package com.algomeet.userservice.controller.admin;
 
 import com.algomeet.userservice.config.OnboardingProperties;
-//import com.algomeet.userservice.license.LicenseSeatService;
 import com.algomeet.userservice.dto.ApiResponse;
 import com.algomeet.userservice.dto.BulkUploadResult;
-import com.algomeet.userservice.license.LicenseSeatService;
 import com.algomeet.userservice.model.*;
 import com.algomeet.userservice.repository.*;
 import com.algomeet.userservice.service.UserBulkUploadService;
@@ -41,9 +39,6 @@ public class AdminBulkUserController {
     private final UserDepartmentRepository userDepartmentRepository;
     private final PasswordEncoder passwordEncoder;
     private final OnboardingProperties onboardingProperties;
-
-    // ✅ NEW — License seat enforcement
-    private final LicenseSeatService licenseSeatService;
     private final UserBulkUploadService userBulkUploadService;
 
     @PostMapping("/bulk-upload")
