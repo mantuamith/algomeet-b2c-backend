@@ -67,6 +67,8 @@ algomeet:
     ttl-days: 10
   links:
     base: ${SPRING_MEETING_BASE_URL}
+  meetingReminderScheduler:
+    enabled: ${MEETING_REMINDER_SCHEDULER_ENABLED:true}
 
 feign:
   client:
