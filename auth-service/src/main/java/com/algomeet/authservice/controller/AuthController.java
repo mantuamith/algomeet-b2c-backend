@@ -5,6 +5,7 @@ import com.algomeet.authservice.client.UserClient;
 import com.algomeet.authservice.config.AuthProperties;
 import com.algomeet.authservice.controller.swagger.AuthControllerDoc;
 import com.algomeet.authservice.dto.*;
+import com.algomeet.authservice.enums.DeviceType;
 import com.algomeet.authservice.enums.LoginPolicy;
 import com.algomeet.authservice.enums.LoginResponseType;
 import com.algomeet.authservice.dto.AuthResponse;
@@ -17,6 +18,9 @@ import com.algomeet.authservice.policy.LoginPolicyEnforcer;
 import com.algomeet.authservice.policy.LoginPolicyResolver;
 import com.algomeet.authservice.token.RefreshTokenStore;
 import com.algomeet.authservice.util.JwtUtil;
+import com.algomeet.notificationservice.dto.Notification;
+import com.algomeet.notificationservice.enums.NotificationType;
+import com.algomeet.notificationservice.service.NotificationService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -55,6 +59,7 @@ public class AuthController implements AuthControllerDoc{
     private final UserClient userClient;
     private final UserProfileService userProfileService;
     private final SocialAuthService socialAuthService;
+    private final NotificationService notificationService;
 
     // ---------- Helpers (masking, safe logs) ----------
     private String mLogin(String v){
@@ -439,6 +444,8 @@ public class AuthController implements AuthControllerDoc{
                     && !user.getActiveDeviceId().equals(request.getDeviceId())
                     && !override) {
 
+                notifyDeviceLocked(user, request.getDeviceType());
+
                 return ResponseEntity.status(423).body(
                         AuthResponse.failure(
                                 "AUTH_DEVICE_LOCKED",
@@ -501,5 +508,29 @@ public class AuthController implements AuthControllerDoc{
             case EXPIRED -> ResponseCode.AUTH_QR_LOGIN_EXPIRED;
             case PENDING -> ResponseCode.AUTH_QR_LOGIN_PENDING;
         };
+    }
+
+    /**
+     * Lets the account owner know a login attempt from another device was
+     * blocked by the single-active-device policy, since it's silent to them
+     * otherwise -- a real account-security signal (someone tried to log in),
+     * not just a UX message shown to the blocked attempt.
+     */
+    private void notifyDeviceLocked(UserResponse user, DeviceType attemptedDeviceType) {
+        try {
+            Notification notif = Notification.builder()
+                    .receiverIds(java.util.Set.of(user.getUsername()))
+                    .type(NotificationType.LOCKED_SINGLE_DEVICE)
+                    .title("Login attempt blocked")
+                    .body("Someone tried to sign in to your account from another device"
+                            + (attemptedDeviceType != null ? " (" + attemptedDeviceType + ")" : "") + ".")
+                    .tenantId(user.getTenantId())
+                    .deliveryAckRequired(true)
+                    .build();
+            notificationService.sendPush(notif);
+        } catch (Exception ex) {
+            log.warn("LOGIN: failed to publish LOCKED_SINGLE_DEVICE notification userId={} reason={}",
+                    user.getId(), ex.getMessage());
+        }
     }
 }

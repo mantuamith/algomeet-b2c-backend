@@ -28,6 +28,10 @@
             <id>github-mtc</id>
             <url>https://maven.pkg.github.com/Algoframe-Private-Limited/multi-tenancy-core</url>
         </repository>
+        <repository>
+            <id>github-notify</id>
+            <url>https://maven.pkg.github.com/Algoframe-Private-Limited/notification-service-publish-starter</url>
+        </repository>
     </repositories>
     <dependencyManagement>
         <dependencies>
@@ -180,6 +184,14 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-data-redis</artifactId>
+        </dependency>
+
+        <!-- Fires notifications (e.g. LOCKED_SINGLE_DEVICE) onto the shared
+             Redis stream notification-service consumes -->
+        <dependency>
+            <groupId>com.algomeet</groupId>
+            <artifactId>notification-service-publish-starter</artifactId>
+            <version>0.1.9</version>
         </dependency>
 
         <!-- Google Sign-In: ID token verification -->
