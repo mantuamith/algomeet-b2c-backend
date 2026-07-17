@@ -253,6 +253,36 @@ public class UserController {
                 .orElse(ResponseEntity.notFound().build());
     }
 
+    // ---------------- BATCH LOOKUP ----------------
+    @PostMapping("/batch")
+    public ResponseEntity<List<UserDto>> getUsersByIds(@RequestBody List<String> emails) {
+        List<UserDto> users = userRepository.findAllByEmailIn(emails)
+                .stream()
+                .map(UserController::toDto)
+                .collect(Collectors.toList());
+        return ResponseEntity.ok(users);
+    }
+
+    @PostMapping("/batch/keys")
+    public ResponseEntity<List<UserDto>> getUsersByKeys(@RequestBody List<UUID> userKeys) {
+        if (userKeys == null || userKeys.isEmpty()) {
+            return ResponseEntity.ok(List.of());
+        }
+
+        List<UUID> distinct = userKeys.stream().filter(Objects::nonNull).distinct().toList();
+        List<User> users = userRepository.findByUserKeyIn(distinct);
+
+        Map<UUID, User> byKey = users.stream()
+                .collect(Collectors.toMap(User::getUserKey, u -> u));
+
+        List<UserDto> out = new ArrayList<>(distinct.size());
+        for (UUID k : distinct) {
+            User u = byKey.get(k);
+            if (u != null) out.add(toDto(u));
+        }
+        return ResponseEntity.ok(out);
+    }
+
     // ---------------- DELETE ----------------
     @DeleteMapping("/email/{email}")
     @Transactional

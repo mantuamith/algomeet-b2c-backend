@@ -138,6 +138,25 @@ services:
       REDIS_PASSWORD: redispass123
     ports:
       - "8087:8087"
+  contact-service:
+    build:
+      context: ./contact-service
+    container_name: contact-service
+    depends_on:
+      - postgres-app
+      - redis
+      - user-service
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-app:5432/algomeet
+      SPRING_DATASOURCE_USERNAME: algomeet
+      SPRING_DATASOURCE_PASSWORD: algomeet123
+      SPRING_JWT_SECRET: Y0h4TkFxWkd6Um9TTktOVlFobU9naFN3SzY5cWhVY08=
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: 6379
+      REDIS_PASSWORD: redispass123
+      FEIGN_CLIENT_USER-SERVICE_URL: http://user-service:8082
+    ports:
+      - "8086:8086"
   meeting-service:
     build:
       context: ./meeting-service
