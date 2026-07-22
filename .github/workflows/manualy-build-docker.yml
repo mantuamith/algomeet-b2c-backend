@@ -19,7 +19,7 @@ on:
         default: false
         type: boolean
       media-service:
-        description: 'Build notification-service?'
+        description: 'Build media-service?'
         required: true
         default: false
         type: boolean
@@ -35,6 +35,16 @@ on:
         type: boolean
       xmpp-chat-service:
         description: 'Build Xmpp Chat service?'
+        required: true
+        default: false
+        type: boolean
+      notification-service:
+        description: 'Build notification-service?'
+        required: true
+        default: false
+        type: boolean
+      contact-service:
+        description: 'Build contact-service?'
         required: true
         default: false
         type: boolean
@@ -64,6 +74,9 @@ jobs:
           if [ "${{ github.event.inputs.group-service }}" == "true" ]; then SERVICES+=("\"group-service\""); fi
           if [ "${{ github.event.inputs.signal-service }}" == "true" ]; then SERVICES+=("\"signal-service\""); fi
           if [ "${{ github.event.inputs.xmpp-chat-service }}" == "true" ]; then SERVICES+=("\"xmpp-chat-service\""); fi
+          if [ "${{ github.event.inputs.media-service }}" == "true" ]; then SERVICES+=("\"media-service\""); fi
+          if [ "${{ github.event.inputs.notification-service }}" == "true" ]; then SERVICES+=("\"notification-service\""); fi
+          if [ "${{ github.event.inputs.contact-service }}" == "true" ]; then SERVICES+=("\"contact-service\""); fi
 
           # join with commas, not spaces
           SERVICES_JOINED=$(IFS=, ; echo "${SERVICES[*]}")
